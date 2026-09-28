@@ -37,7 +37,7 @@
 
 % SECTION FORMATTING
 \RequirePackage[nostruts]{titlesec}
-\titlespacing*{\section}{0em}{9pt}{3pt}
+\titlespacing*{\section}{0em}{7pt}{3pt}
 \titleformat{\section}{\color{highlight} \scshape \raggedright \large}{}{0em}{}[\vspace{-0.75em}\hrulefill]
 % SUBSECTION FORMATTING
 \titlespacing*{\subsection}{0em}{2pt}{0em}
@@ -57,8 +57,8 @@
 
 % Use the same list rhythm at every nesting depth.
 \setlist[itemize]{align=parleft,left=0pt..1em}
-\newenvironment{zitemize}{%
-  \begin{itemize}[topsep=1pt,partopsep=0pt,itemsep=0pt,parsep=0pt]%
+\newenvironment{zitemize}[1][1pt]{%
+  \begin{itemize}[topsep=#1,partopsep=0pt,itemsep=0pt,parsep=0pt]%
   % Keep each bullet paragraph together, while allowing breaks between bullets.
   \interlinepenalty=10000\relax%
 }{\end{itemize}}
@@ -67,7 +67,7 @@
 \newcommand{\organizationheading}[3]{%
   \par\ifdim\dimexpr\pagegoal-\pagetotal\relax<5\baselineskip\newpage\fi
   \gdef\resume@organization{#1}%
-  \addvspace{7pt}%
+  \addvspace{5pt}%
   \noindent\begingroup\setlength{\fboxsep}{2pt}%
   \colorbox{highlight!10}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
     \textbf{\color{highlight}#1}\enspace\textbar\enspace#2\hfill\textbf{#3}}}%
@@ -84,7 +84,7 @@
     \noindent{\small\color{highlight}\textbf{\resume@organization}\ (continued)}\par
     \nobreak\vspace{0.2em}%
   \fi
-  \addvspace{2pt}\noindent
+  \addvspace{2.25pt}\noindent
   {\small\color{highlight}\textsc{Project:}}\enspace\textbf{\textit{#1}}%
   \if\relax\detokenize{#2}\relax\else\quad{\small\color{black!65}(#2)}\fi
   \par\nobreak}

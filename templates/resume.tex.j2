@@ -89,7 +89,7 @@
 \BLOCK{endif}
 \BLOCK{if edu.coursework}
 \begin{zitemize}
-\item \normalfont Relevant Coursework: \VAR{edu.coursework | join(", ")}, etc.
+\item \normalfont Relevant Coursework: \VAR{edu.coursework | join(", ") | latex_inline}, etc.
 \end{zitemize}
 \BLOCK{endif}
 \BLOCK{if not loop.last}
@@ -114,7 +114,7 @@
 \BLOCK{endif}
 \BLOCK{for project in company.projects}
 \projectheading{\VAR{project.name | latex_escape}}{\VAR{project.technologies | default([]) | join(", ") | latex_escape}}
-\begin{zitemize}
+\begin{zitemize}[1.25pt]
 \BLOCK{for highlight in project.highlights}
 \item \VAR{highlight | trim | latex_inline}
 \BLOCK{endfor}

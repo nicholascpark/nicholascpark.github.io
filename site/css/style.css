@@ -848,6 +848,8 @@ html.is-handset .site-header .tagline {
 
 html.is-handset .links-row {
   gap: 0.65rem 0.55rem;
+  /* The theme toggle stands above this row, so the links can use the full width. */
+  margin-right: -4.2rem;
 }
 
 html.is-handset .links-row a {

@@ -4,7 +4,8 @@ Read `README.md` for the current workflow.
 
 ## Public website
 
-- `site/profile.json` is the only public content source.
+- `site/profile.json` is the only public content source, apart from `rl-academy/`.
+- `rl-academy/` is the built public copy of a private notebook. Never edit it here; see `README.md`.
 - `site/js/`, `site/css/`, and `index.html` render the website.
 - Edit public content deliberately. Do not copy full profile data into public files.
 - Run `python3 scripts/check_public_data.py` before committing.

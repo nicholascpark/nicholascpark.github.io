@@ -215,6 +215,9 @@ function renderHeader(profile) {
   if (profile.ventures && profile.ventures.length > 0 && profile.ventures[0].url) {
     linkData.push({ label: 'Venture', url: profile.ventures[0].url });
   }
+  if (profile.links.academy) {
+    linkData.push({ label: 'RL Academy', url: profile.links.academy, sameSite: true });
+  }
 
   linkData.forEach((link, i) => {
     if (i > 0) {
@@ -225,7 +228,7 @@ function renderHeader(profile) {
     const a = document.createElement('a');
     a.href = link.url;
     a.textContent = link.label;
-    if (!link.url.startsWith('mailto:')) {
+    if (!link.sameSite && !link.url.startsWith('mailto:')) {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     }

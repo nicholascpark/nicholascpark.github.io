@@ -10,6 +10,7 @@ writing drafts are excluded from this public repository.
 |------|---------|------------|
 | `site/profile.json` | Manually curated website content | Yes |
 | `site/js/render.js`, `site/css/`, `index.html` | Website rendering and design | Yes |
+| `rl-academy/` | Built public copy of the RL notebook (math only) | Yes |
 | `nicholas.yaml` | Private resume and professional profile source | No |
 | `identity/positioning.md` | Optional private writing strategy | No |
 | `outputs/` | Generated resume, bios, and writing drafts | No |
@@ -28,6 +29,10 @@ this workflow is the current source of truth.
 1. Edit `site/profile.json` for public wording, links, interests, and projects.
 2. Preview the website locally and check desktop and mobile layouts.
 3. Run `python3 scripts/check_public_data.py`, inspect the staged diff, then commit.
+
+`rl-academy/` is generated from a separate private notebook, which leaves out
+personal notes. Do not edit it here: rebuild it there with
+`npm run public -- <this folder>`, then commit the result.
 
 Keep content in the public JSON and presentation behavior in code. The JSON uses
 an explicit field allowlist; it does not contain employment history, work dates,

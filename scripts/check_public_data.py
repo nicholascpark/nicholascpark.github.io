@@ -29,7 +29,7 @@ PUBLIC_SCHEMA = {
     "name": str,
     "tagline": str,
     "description": str,
-    "links": {"github": str, "linkedin": str, "email": str},
+    "links": {"github": str, "linkedin": str, "email": str, "academy": str},
     "ventures": [{"name": str, "url": str}],
     "interests": [{"name": str, "description": str}],
     "projects": {"featured": [{"name": str, "url": str, "tagline": str}]},

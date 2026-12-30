@@ -345,28 +345,32 @@ button:focus-visible {
   margin-bottom: 0;
 }
 
-/* --- Interests & projects — single-column ledger, hairline rules --- */
+/* --- Interests, projects & writings — single-column ledger, hairline rules --- */
 
 .interests-list,
-.projects-list {
+.projects-list,
+.writings-list {
   list-style: none;
 }
 
 .interests-list li,
-.projects-list li {
+.projects-list li,
+.writings-list li {
   padding: 1.05rem 0 1.1rem;
   border-top: 1px solid var(--color-border);
 }
 
 /* Rules separate rows: none above the first, no padding after the last. */
 .interests-list li:first-child,
-.projects-list li:first-child {
+.projects-list li:first-child,
+.writings-list li:first-child {
   padding-top: 0;
   border-top: 0;
 }
 
 .interests-list li:last-child,
-.projects-list li:last-child {
+.projects-list li:last-child,
+.writings-list li:last-child {
   padding-bottom: 0;
 }
 
@@ -435,6 +439,216 @@ button:focus-visible {
   text-wrap: pretty;
 }
 
+/* Title and date share a line; the date drops below when they cannot. */
+.writings-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1.5rem;
+}
+
+.writing-name {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.writing-name a,
+.writings-all {
+  color: var(--color-text-bright);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.writing-date {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.writing-description {
+  flex-basis: 100%;
+  font-size: 0.87rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.writings-all {
+  display: inline-block;
+  margin-top: var(--spacing-unit);
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--color-gold);
+}
+
+/* --- Essay and archive pages: no scene behind them, only the text --- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(var(--spacing-unit) * 2.5);
+}
+
+.page-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--color-text-bright);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.page-title + .writings-list {
+  margin-top: calc(var(--spacing-unit) * 1.5);
+}
+
+.page-date {
+  display: block;
+  margin-top: 0.7rem;
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.writing-prose {
+  margin-top: calc(var(--spacing-unit) * 1.75);
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.22rem;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.writing-prose > * + * {
+  margin-top: 1.15em;
+}
+
+.writing-prose h2,
+.writing-prose h3 {
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-gold);
+}
+
+.writing-prose h2 {
+  font-size: 1.3em;
+  margin-top: 1.7em;
+}
+
+.writing-prose h3 {
+  font-size: 1.1em;
+  margin-top: 1.5em;
+}
+
+.writing-prose h2 + *,
+.writing-prose h3 + * {
+  margin-top: 0.6em;
+}
+
+.writing-prose strong {
+  font-weight: 600;
+  color: var(--color-text-bright);
+}
+
+.writing-prose a {
+  color: inherit;
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  transition: color 0.3s ease;
+}
+
+.writing-prose ul,
+.writing-prose ol {
+  padding-left: 1.4em;
+}
+
+.writing-prose li + li,
+.writing-prose li > * + * {
+  margin-top: 0.4em;
+}
+
+.writing-prose blockquote {
+  padding-left: 1.2em;
+  border-left: 1px solid var(--color-gold);
+  font-style: italic;
+}
+
+.writing-prose blockquote > * + * {
+  margin-top: 0.8em;
+}
+
+.writing-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.writing-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78em;
+}
+
+.writing-prose pre {
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.55;
+  border: 1px solid var(--color-border);
+  background: var(--color-gold-faint);
+}
+
+.writing-prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.88em;
+}
+
+.writing-prose th,
+.writing-prose td {
+  padding: 0.4em 1em 0.4em 0;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.writing-prose hr {
+  height: 1px;
+  border: 0;
+  background: var(--color-border-strong);
+}
+
+.writing-prose sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.writing-prose .footnote-ref {
+  text-decoration: none;
+  color: var(--color-gold);
+}
+
+.writing-prose .footnote {
+  margin-top: 2.5em;
+  font-size: 0.86em;
+  color: var(--color-text-muted);
+}
+
+.writing-prose .footnote hr {
+  margin-bottom: 1.2em;
+}
+
+.writing-prose .footnote-backref {
+  text-decoration: none;
+}
+
 /* --- Footer --- */
 
 .site-footer {
@@ -470,8 +684,14 @@ button:focus-visible {
     width: 100%;
   }
 
-  .project-name a:hover {
+  .project-name a:hover,
+  .writing-name a:hover,
+  .writing-prose a:hover {
     color: var(--color-gold);
+  }
+
+  .writings-all:hover {
+    color: var(--color-text-bright);
   }
 
   .project-name a:hover::after {
@@ -492,6 +712,7 @@ html.is-touch .links-row a:active {
 }
 
 html.is-touch .project-name a:active,
+html.is-touch .writing-name a:active,
 html.is-touch .site-footer a:active {
   color: var(--color-gold);
   border-color: var(--color-gold);
@@ -573,7 +794,8 @@ html.is-mobile-lite .reveal:not(.revealed) {
 }
 
 html.is-mobile-lite .interest-name,
-html.is-mobile-lite .project-name {
+html.is-mobile-lite .project-name,
+html.is-mobile-lite .writing-name {
   font-size: 1.06rem;
 }
 
@@ -621,8 +843,19 @@ html.is-handset .section-prose {
 }
 
 html.is-handset .interest-description,
-html.is-handset .project-tagline {
+html.is-handset .project-tagline,
+html.is-handset .writing-description {
   font-size: 0.84rem;
+}
+
+/* Here the toggle stands beside the links, not above them. */
+html.is-handset .page-header .links-row {
+  margin-right: 0;
+}
+
+html.is-handset .writing-prose {
+  font-size: 1.16rem;
+  line-height: 1.6;
 }
 
 /* The tagline cannot fit one line here: break between its two parts, not after the dot. */

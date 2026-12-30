@@ -2,7 +2,7 @@
  * Three.js dodecahedron scene — silver wireframe with pentagon vertices
  * Fixed full-viewport canvas behind all content.
  * Mouse parallax + scroll-driven rotation.
- * Content-aware opacity: dodecahedron fades where it overlaps text.
+ * Content-aware opacity: the solid dims evenly behind the text column.
  *
  * Entrance: a Penrose tiling and a dodecahedron share five-fold symmetry and the
  * golden ratio. Seen flat along a five-fold axis, the solid's 20 vertices form
@@ -85,19 +85,42 @@
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.z = 6;
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(getScenePixelRatio());
   renderer.setClearColor(0x000000, 0);
 
   const canvas = renderer.domElement;
   canvas.id = 'scene-canvas';
-  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;z-index:0;pointer-events:none;';
   canvas.dataset.mode = mobileLite ? 'lite' : 'full';
   document.body.prepend(canvas);
+
+  // The solid is framed by the small viewport (100svh), so it keeps its size when
+  // a phone's address bar slides away. The canvas covers the large one (100lvh),
+  // so its lines still run on to the edge of the screen.
+  const smallViewport = document.createElement('div');
+  smallViewport.style.cssText = 'position:fixed;top:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none;';
+  document.body.appendChild(smallViewport);
+
+  let viewWidth = 0;
+  let viewHeight = 0;
+  let canvasHeight = 0;
+  function fitToViewport() {
+    const ratio = getScenePixelRatio();
+    // Resizing wipes the canvas, so skip it when nothing changed.
+    if (canvas.clientWidth === viewWidth && canvas.clientHeight === canvasHeight &&
+        smallViewport.clientHeight === viewHeight && renderer.getPixelRatio() === ratio) return;
+    viewWidth = canvas.clientWidth;
+    viewHeight = smallViewport.clientHeight;
+    canvasHeight = canvas.clientHeight;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(viewWidth, canvasHeight, false);
+    camera.aspect = viewWidth / viewHeight;
+    camera.setViewOffset(viewWidth, viewHeight, 0, 0, viewWidth, canvasHeight);
+  }
+  fitToViewport();
 
   /* --- Shared look --- */
   const PHI = (1 + Math.sqrt(5)) / 2;
@@ -427,18 +450,9 @@
     });
   }
 
-  /* --- Scroll tracking --- */
-  let scrollProgress = 0;
-  window.addEventListener('scroll', () => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    scrollProgress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-  }, { passive: true });
-
   /* --- Content-aware opacity mask --- */
   const maskCanvas = document.createElement('canvas');
   const maskCtx = maskCanvas.getContext('2d');
-
-  const MASK_SELECTORS = '.site-header, .section-prose, .section-title, .interests-list li, .projects-list li, .links-row, .site-footer p';
 
   function clearContentMask() {
     canvas.style.maskImage = 'none';
@@ -472,25 +486,25 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.filter = 'blur(' + Math.round(22 * scale) + 'px)';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-
-    const els = root.querySelectorAll(MASK_SELECTORS);
-    const pad = 20;
-
-    els.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      ctx.fillRect(
-        (r.left - pad) * scale,
-        (r.top + scrollY - pad) * scale,
-        (r.width + pad * 2) * scale,
-        (r.height + pad * 2) * scale
-      );
-    });
+    // Veil the whole column once, so an edge changes brightness only with depth.
+    // The soft edge is a shadow cast from off-canvas: Safari ignores ctx.filter.
+    const header = root.querySelector('.site-header');
+    const footer = root.querySelector('.site-footer');
+    if (header && footer) {
+      const pad = 20;
+      const top = header.getBoundingClientRect();
+      const bottom = footer.getBoundingClientRect().bottom;
+      const offset = maskCanvas.width * 2;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 44 * scale;
+      ctx.shadowOffsetX = offset;
+      ctx.fillRect((top.left - pad) * scale - offset, (top.top + scrollY - pad) * scale,
+        (top.width + pad * 2) * scale, (bottom - top.top + pad * 2) * scale);
+      ctx.shadowColor = 'transparent';
+    }
 
     ctx.globalCompositeOperation = 'source-over';
-    ctx.filter = 'none';
 
     var dataUrl = maskCanvas.toDataURL('image/png');
 
@@ -511,12 +525,23 @@
     canvas.style.webkitMaskPosition = canvas.style.maskPosition;
   }
 
+  // Several things can ask for a new mask in one frame; build it once.
+  let maskFrame = 0;
+  function queueContentMask() {
+    if (maskFrame) return;
+    maskFrame = requestAnimationFrame(function () {
+      maskFrame = 0;
+      buildContentMask();
+    });
+  }
+
   window.addEventListener('scroll', updateMaskScroll, { passive: true });
-  window.addEventListener('resize', function () {
-    if (useContentMask) requestAnimationFrame(buildContentMask);
-  });
   if (useContentMask) {
-    setTimeout(buildContentMask, 100);
+    queueContentMask();
+    // Content and web fonts arrive later and change the height of the column.
+    if (window.ResizeObserver) {
+      new ResizeObserver(queueContentMask).observe(document.getElementById('root'));
+    }
   } else {
     clearContentMask();
   }
@@ -526,7 +551,7 @@
       return;
     }
 
-    setTimeout(buildContentMask, 50);
+    queueContentMask();
   };
 
   function refreshSceneCapabilities(nextCapabilities) {
@@ -536,7 +561,7 @@
     useContentMask = true;
     baseRotationSpeed = mobileLite ? 0.00135 : 0.002;
     sceneScaleProfile = getSceneScaleProfile(capabilities);
-    renderer.setPixelRatio(getScenePixelRatio());
+    fitToViewport();
     canvas.dataset.mode = mobileLite ? 'lite' : 'full';
 
     if (mobileLite || capabilities.touch) {
@@ -544,17 +569,17 @@
       targetMouseY = 0;
     }
 
-    if (useContentMask) requestAnimationFrame(buildContentMask);
+    if (useContentMask) queueContentMask();
     else clearContentMask();
     queueNextFrame();
   }
 
   /* --- Resize --- */
+  // Everything that depends on width follows from site:capabilitieschange.
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    refreshSceneCapabilities();
+    fitToViewport();
+    lastRenderedTimestamp = 0;
+    queueNextFrame();
   });
 
   window.addEventListener('site:capabilitieschange', function (event) {
@@ -671,10 +696,12 @@
       group.rotation.set(0, 0, 0);
     } else {
       var mouseInfluence = capabilities.touch ? 0 : (mobileLite ? 0.16 : 0.3);
-      var scrollInfluenceX = mobileLite ? Math.PI * 0.28 : Math.PI * 0.5;
-      var scrollInfluenceY = mobileLite ? Math.PI * 0.18 : Math.PI * 0.3;
-      group.rotation.x = (time * baseRotationSpeed * 0.7 + mouseY * mouseInfluence + scrollProgress * scrollInfluenceX) * emergence;
-      group.rotation.y = (time * baseRotationSpeed + mouseX * mouseInfluence + scrollProgress * scrollInfluenceY) * emergence
+      // Rolls with the page: near edges travel the way the text does, at a fixed
+      // fraction of its speed on every screen.
+      var radius = SOLID_RADIUS * sceneScaleProfile.contained / (2 * HALF_HEIGHT) * viewHeight;
+      var roll = 0.35 * window.scrollY / radius;
+      group.rotation.x = (time * baseRotationSpeed * 0.7 + mouseY * mouseInfluence - roll) * emergence;
+      group.rotation.y = (time * baseRotationSpeed + mouseX * mouseInfluence + roll * 0.6) * emergence
         + FACE_ON_TURN * (1 - emergence);
       group.rotation.z = (time * baseRotationSpeed * (mobileLite ? 0.18 : 0.3)) * emergence;
     }
@@ -708,13 +735,6 @@
     }
 
     setThemeColor(themeColor.value);
-
-    // --- Time bridge: export state to CSS custom properties ---
-    var docStyle = document.documentElement.style;
-    docStyle.setProperty('--dodeca-breathe', breatheEased.toFixed(3));
-    docStyle.setProperty('--dodeca-rx', ((group.rotation.x * 180 / Math.PI) % 360).toFixed(1));
-    docStyle.setProperty('--dodeca-ry', ((group.rotation.y * 180 / Math.PI) % 360).toFixed(1));
-    docStyle.setProperty('--dodeca-rz', ((group.rotation.z * 180 / Math.PI) % 360).toFixed(1));
 
     renderer.render(scene, camera);
   }

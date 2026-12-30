@@ -27,6 +27,8 @@ this workflow is the current source of truth.
 ## Website updates
 
 1. Edit `site/profile.json` for public wording, links, interests, and projects.
+   If `description` changes, copy it into the `<meta>` tags in `index.html` too:
+   link previews read only the HTML. `site/preview.jpg` is the image they show.
 2. Preview the website locally and check desktop and mobile layouts.
 3. Run `python3 scripts/check_public_data.py`, inspect the staged diff, then commit.
 

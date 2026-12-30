@@ -4,30 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Nicholas C. Park</title>
-  <meta name="description" content="The personal website of Nicholas C. Park.">
+  <meta name="description" content="Nicholas C. Park: machine learning engineering, reinforcement learning, and experiments in how agents learn and adapt.">
+  <link rel="canonical" href="https://nicholascpark.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nicholascpark.github.io/">
+  <meta property="og:title" content="Nicholas C. Park">
+  <meta property="og:description" content="Nicholas C. Park: machine learning engineering, reinforcement learning, and experiments in how agents learn and adapt.">
+  <meta property="og:image" content="https://nicholascpark.github.io/site/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="site/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="site/apple-touch-icon.png">
   <meta name="theme-color" content="#0c0b09">
   <meta name="color-scheme" content="dark">
-  <link rel="stylesheet" href="site/css/style.css?v=20261229">
+  <script>
+    try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="site/css/style.css?v=20261230">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" media="print" fetchpriority="high" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"></noscript>
   <link rel="preload" href="site/profile.json" as="fetch" crossorigin>
 </head>
 <body>
   <div id="root">
     <noscript>
-      <div class="noscript-fallback">
+      <header class="site-header">
         <h1>Nicholas C. Park</h1>
-        <p>
-          <a href="https://github.com/nicholascpark">GitHub</a> &middot;
+        <nav class="links-row" aria-label="Contact and profiles">
+          <a href="https://github.com/nicholascpark">GitHub</a>
+          <span class="separator" aria-hidden="true">&middot;</span>
           <a href="https://www.linkedin.com/in/nicholas-c-park/">LinkedIn</a>
-        </p>
-      </div>
+        </nav>
+      </header>
     </noscript>
   </div>
   <!-- Content renders first — no waiting for Three.js -->
-  <script src="site/js/render.js?v=20261229"></script>
+  <script src="site/js/render.js?v=20261230"></script>
   <!-- 3D scene loads after content is visible -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
   <script src="site/js/breathe.js" defer></script>

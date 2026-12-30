@@ -2,8 +2,13 @@
  * Three.js dodecahedron scene — silver wireframe with pentagon vertices
  * Fixed full-viewport canvas behind all content.
  * Mouse parallax + scroll-driven rotation.
- * Content-aware opacity: dodecahedron fades where it overlaps text.
- * Entrance: Penrose tessellation shatters outward as dodecahedron materializes.
+ * Content-aware opacity: the solid dims evenly behind the text column.
+ *
+ * Entrance: a Penrose tiling and a dodecahedron share five-fold symmetry and the
+ * golden ratio. Seen flat along a five-fold axis, the solid's 20 vertices form
+ * two rings with radii in the ratio phi, and all 20 fall on vertices of the
+ * tiling. The entrance starts from that coincidence, then lets the solid gain
+ * depth and turn into its resting pose while the tiles fold away.
  */
 
 (function () {
@@ -28,9 +33,9 @@
     };
   }
 
-  function getScenePixelRatio(capabilities) {
-    var cap = capabilities.mobileLite ? 1.25 : 2;
-    return Math.min(window.devicePixelRatio || 1, cap);
+  // The scene is a few hundred line segments, so phones can afford clean lines too.
+  function getScenePixelRatio() {
+    return Math.min(window.devicePixelRatio || 1, 2);
   }
 
   var capabilities = readSiteCapabilities();
@@ -80,67 +85,200 @@
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.z = 6;
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !mobileLite });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(getScenePixelRatio(capabilities));
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
 
   const canvas = renderer.domElement;
   canvas.id = 'scene-canvas';
-  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;';
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;z-index:0;pointer-events:none;';
   canvas.dataset.mode = mobileLite ? 'lite' : 'full';
   document.body.prepend(canvas);
+
+  // The solid is framed by the small viewport (100svh), so it keeps its size when
+  // a phone's address bar slides away. The canvas covers the large one (100lvh),
+  // so its lines still run on to the edge of the screen.
+  const smallViewport = document.createElement('div');
+  smallViewport.style.cssText = 'position:fixed;top:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none;';
+  document.body.appendChild(smallViewport);
+
+  let viewWidth = 0;
+  let viewHeight = 0;
+  let canvasHeight = 0;
+  function fitToViewport() {
+    const ratio = getScenePixelRatio();
+    // Resizing wipes the canvas, so skip it when nothing changed.
+    if (canvas.clientWidth === viewWidth && canvas.clientHeight === canvasHeight &&
+        smallViewport.clientHeight === viewHeight && renderer.getPixelRatio() === ratio) return;
+    viewWidth = canvas.clientWidth;
+    viewHeight = smallViewport.clientHeight;
+    canvasHeight = canvas.clientHeight;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(viewWidth, canvasHeight, false);
+    camera.aspect = viewWidth / viewHeight;
+    camera.setViewOffset(viewWidth, viewHeight, 0, 0, viewWidth, canvasHeight);
+  }
+  fitToViewport();
+
+  /* --- Shared look --- */
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const SOLID_RADIUS = 3.16;
+  const CAMERA_DISTANCE = camera.position.z;
+  const HALF_HEIGHT = CAMERA_DISTANCE * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+
+  function getThemeHex() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 0xc9a84c : 0x4a4640;
+  }
+
+  // The shaders write display values directly, so skip the linear conversion.
+  function setThemeColor(color) {
+    color.setHex(getThemeHex(), THREE.LinearSRGBColorSpace);
+  }
+
+  // One uniform object for every material: a theme change is a single write.
+  const themeColor = { value: new THREE.Color() };
+  setThemeColor(themeColor.value);
+
+  function createMaterial(uniforms, vertexShader, fragmentShader) {
+    return new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uColor: themeColor }, uniforms),
+      vertexShader: vertexShader,
+      fragmentShader: 'uniform vec3 uColor;\n' + fragmentShader,
+      transparent: true,
+      premultipliedAlpha: true,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+  }
 
   /* --- Dodecahedron group --- */
   const group = new THREE.Group();
   scene.add(group);
 
-  const geo = new THREE.DodecahedronGeometry(3.16, 0);
+  const geo = new THREE.DodecahedronGeometry(SOLID_RADIUS, 0);
 
-  // Wireframe edges — platinum (light) or gold (dark), set per frame
-  var initColor = document.documentElement.getAttribute('data-theme') === 'dark' ? 0xc9a84c : 0x4a4640;
-  const edgeGeo = new THREE.EdgesGeometry(geo);
-  const edgeMat = new THREE.LineBasicMaterial({
-    color: initColor,
-    transparent: true,
-    opacity: 0.55,
-  });
-  const wireframe = new THREE.LineSegments(edgeGeo, edgeMat);
-  group.add(wireframe);
+  const solidUniforms = {
+    uOpacity: { value: 0.5 },
+    uTrace: { value: 1 },       // 0..1, how much of the wireframe is drawn
+    uDepth: { value: 1 },       // 0 = flat figure, 1 = far side recedes
+    uRadius: { value: SOLID_RADIUS },
+    uFace: { value: 0 },
+    uGlint: { value: 0 },
+  };
 
-  // Transparent faces — faint fill
-  const faceMat = new THREE.MeshBasicMaterial({
-    color: initColor,
-    transparent: true,
-    opacity: 0.0001,
-    side: THREE.DoubleSide,
-  });
-  const faceMesh = new THREE.Mesh(geo, faceMat);
-  group.add(faceMesh);
+  // A wireframe with equal front and back lines is ambiguous: the eye flips it
+  // inside out. Dimming the far side settles which way it faces.
+  const DEPTH_CUE = `
+    uniform float uDepth;
+    uniform float uRadius;
+    float depthCue(float viewZ) {
+      float nearness = clamp((viewZ - modelViewMatrix[3].z) / uRadius, -1.0, 1.0);
+      return mix(1.0, mix(0.42, 1.12, 0.5 + 0.5 * nearness), uDepth);
+    }
+  `;
 
-  // --- Pentagon vertices ---
-  const positions = geo.attributes.position;
   const uniqueVertices = [];
   const seen = new Set();
-
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const y = positions.getY(i);
-    const z = positions.getZ(i);
-    const key = `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
+  for (let i = 0; i < geo.attributes.position.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(geo.attributes.position, i);
+    const key = `${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`;
     if (!seen.has(key)) {
       seen.add(key);
-      uniqueVertices.push({ x, y, z });
+      uniqueVertices.push(v);
     }
   }
 
-  const pentRadius = 0.015;
+  // Turning by atan(1/phi) about the vertical axis swings the resting pose's
+  // near edge aside and brings one pentagonal face square to the viewer.
+  const FACE_ON_TURN = Math.atan(1 / PHI);
+  const faceOnRadii = uniqueVertices.map(function (v) {
+    const turned = v.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), FACE_ON_TURN);
+    return Math.hypot(turned.x, turned.y);
+  });
+  const outerRingRadius = Math.max.apply(null, faceOnRadii);
+
+  // Order in which the wireframe is traced: from the middle of each pentagon
+  // side to its corners, along the spokes, then around the rim until the lines
+  // meet. The value is continuous over the figure, so the pen never jumps.
+  const vertexTrace = faceOnRadii.map(function (r) {
+    return r < outerRingRadius * 0.8 ? 0.3 : 0.65;
+  });
+
+  const edgeLength = (SOLID_RADIUS * 4) / (Math.sqrt(3) * (1 + Math.sqrt(5)));
+  const edgePositions = [];
+  const edgeTrace = [];
+
+  uniqueVertices.forEach(function (a, i) {
+    uniqueVertices.forEach(function (b, j) {
+      if (j <= i || Math.abs(a.distanceTo(b) - edgeLength) > 0.01) return;
+
+      const ta = vertexTrace[i];
+      const tb = vertexTrace[j];
+      const tm = ta !== tb ? (ta + tb) / 2 : (ta < 0.5 ? 0 : 1);
+      const m = a.clone().add(b).multiplyScalar(0.5);
+      edgePositions.push(a.x, a.y, a.z, m.x, m.y, m.z, m.x, m.y, m.z, b.x, b.y, b.z);
+      edgeTrace.push(ta, tm, tm, tb);
+    });
+  });
+
+  const edgeGeo = new THREE.BufferGeometry();
+  edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+  edgeGeo.setAttribute('aTrace', new THREE.Float32BufferAttribute(edgeTrace, 1));
+
+  const wireframe = new THREE.LineSegments(edgeGeo, createMaterial(solidUniforms, `
+    attribute float aTrace;
+    varying float vTrace;
+    varying float vCue;
+    ${DEPTH_CUE}
+    void main() {
+      vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+      vTrace = aTrace;
+      vCue = depthCue(viewPosition.z);
+      gl_Position = projectionMatrix * viewPosition;
+    }
+  `, `
+    uniform float uOpacity;
+    uniform float uTrace;
+    varying float vTrace;
+    varying float vCue;
+    void main() {
+      float drawn = clamp((uTrace * 1.08 - vTrace) / 0.08, 0.0, 1.0);
+      float alpha = min(uOpacity * vCue, 1.0) * drawn;
+      gl_FragColor = vec4(uColor * alpha, alpha);
+    }
+  `));
+  group.add(wireframe);
+
+  // Faint fill. At this opacity a face adds one or two 8-bit steps, which would
+  // round to a reddish tint, so the value is dithered to stay on hue.
+  const faceMesh = new THREE.Mesh(geo, createMaterial(solidUniforms, `
+    varying vec3 vNormal;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `, `
+    uniform float uFace;
+    uniform float uGlint;
+    varying vec3 vNormal;
+    void main() {
+      float facing = max(dot(normalize(vNormal), normalize(vec3(-0.35, 0.45, 0.82))), 0.0);
+      float alpha = uFace + uGlint * pow(facing, 6.0);
+      float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      gl_FragColor = max(vec4(uColor * alpha, alpha) + (noise - 0.5) / 255.0, 0.0);
+      gl_FragColor.a = max(gl_FragColor.a, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)));
+    }
+  `));
+  group.add(faceMesh);
+
+  // --- Pentagon vertices ---
+  const pentRadius = 0.017;
   const pentShape = new THREE.Shape();
   for (let i = 0; i < 5; i++) {
-    const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const angle = (i / 5) * Math.PI * 2 + Math.PI / 2;
     const px = Math.cos(angle) * pentRadius;
     const py = Math.sin(angle) * pentRadius;
     if (i === 0) pentShape.moveTo(px, py);
@@ -149,119 +287,155 @@
   pentShape.closePath();
 
   const pentGeo = new THREE.ShapeGeometry(pentShape);
-  const pentMat = new THREE.MeshBasicMaterial({
-    color: initColor,
-    side: THREE.DoubleSide,
+  pentGeo.setAttribute('aTrace', new THREE.InstancedBufferAttribute(new Float32Array(vertexTrace), 1));
+
+  // Billboarded in the shader. Size falls off with the square root of distance:
+  // full perspective would make the nearest marks read as blobs.
+  const pentMesh = new THREE.InstancedMesh(pentGeo, createMaterial(solidUniforms, `
+    attribute float aTrace;
+    varying float vAlpha;
+    uniform float uTrace;
+    ${DEPTH_CUE}
+    void main() {
+      vec4 viewCenter = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      float drawn = clamp((uTrace * 1.08 - aTrace) / 0.08, 0.0, 1.0);
+      vAlpha = drawn * min(depthCue(viewCenter.z), 1.0);
+      viewCenter.xy += position.xy * length(modelViewMatrix[0].xyz) * drawn
+        * sqrt(viewCenter.z / modelViewMatrix[3].z);
+      gl_Position = projectionMatrix * viewCenter;
+    }
+  `, `
+    varying float vAlpha;
+    void main() {
+      gl_FragColor = vec4(uColor * vAlpha, vAlpha);
+    }
+  `), uniqueVertices.length);
+  pentMesh.frustumCulled = false;
+
+  const instanceMatrix = new THREE.Matrix4();
+  uniqueVertices.forEach(function (v, i) {
+    pentMesh.setMatrixAt(i, instanceMatrix.makeTranslation(v.x, v.y, v.z));
   });
-
-  const pentMesh = new THREE.InstancedMesh(pentGeo, pentMat, uniqueVertices.length);
-  const dummy = new THREE.Object3D();
-
-  uniqueVertices.forEach((v, i) => {
-    dummy.position.set(v.x, v.y, v.z);
-    dummy.updateMatrix();
-    pentMesh.setMatrixAt(i, dummy.matrix);
-  });
-
   group.add(pentMesh);
 
+  /* --- Penrose tiling --- */
+  // In a tiling grown from a unit decagon, vertices sit in all ten directions at
+  // this radius and again at phi times it: exactly the solid's two rings.
+  // The tiling is self-similar, so the match survives scaling the patch by phi
+  // squared with two more subdivisions, which is enough to cover ultrawide screens.
+  const TILING_RING = 2 * Math.pow(PHI, -3) * Math.cos(Math.PI / 10);
+  var tiling = null;
 
-  /* --- Penrose tessellation entrance --- */
-  var tessGroup = new THREE.Group();
-  scene.add(tessGroup);
-  var shards = [];
+  const tilingUniforms = {
+    uReveal: { value: 0 },
+    uRelease: { value: 0 },
+  };
 
-  if (!prefersReducedMotion && !mobileLite && typeof generatePenroseTiling === 'function') {
-    // No exclusion zone — tiles cover everything including the center.
-    // Inner tiles (within dodecahedron projection) fade out as 3D form emerges.
-    var tiling = generatePenroseTiling({
-      radius: 7,
-      iterations: 5,
-      innerRadius: 2.5,  // ≈ dodecahedron radius * contained scale
-      maxRadius: 9,
-    });
+  const TILE_VERTEX = `
+    attribute vec2 aCenter;
+    attribute vec2 aFold;
+    uniform float uReveal;
+    uniform float uRelease;
+    varying float vLine;
+    varying float vSheen;
 
-    var shardColor = new THREE.Color(initColor);
+    float ease(float t) {
+      t = clamp(t, 0.0, 1.0);
+      return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    }
 
-    for (var ti = 0; ti < tiling.length; ti++) {
-      var tile = tiling[ti];
-      var verts = tile.vertices;
+    void main() {
+      // One wavefront leaves the centre, and each tile it reaches turns edge-on
+      // about its own diagonal. A rhomb narrowed along its diagonal always stays
+      // inside its original outline, so no tile can ever cross another.
+      float turn = ease((uRelease * (FADE_RADIUS + WAVE_WIDTH) - length(aCenter)) / WAVE_WIDTH);
+      vec2 offset = position.xy - aCenter;
+      vec2 folded = position.xy - aFold * dot(offset, aFold) * (1.0 - cos(turn * 1.5707963));
 
-      // Create wireframe triangle
-      var lineGeo = new THREE.BufferGeometry();
-      var lineVerts = new Float32Array([
-        verts[0][0], verts[0][1], 0,
-        verts[1][0], verts[1][1], 0,
-        verts[1][0], verts[1][1], 0,
-        verts[2][0], verts[2][1], 0,
-        verts[2][0], verts[2][1], 0,
-        verts[0][0], verts[0][1], 0,
-      ]);
-      lineGeo.setAttribute('position', new THREE.BufferAttribute(lineVerts, 3));
+      // Strongest around the solid, gone before the patch ends on any screen.
+      float reach = length(position.xy);
+      float vignette = 1.0 - smoothstep(2.4, FADE_RADIUS, reach);
+      float arrive = ease((uReveal * 1.6 - reach / FADE_RADIUS) / 0.6);
 
-      var lineMat = new THREE.LineBasicMaterial({
-        color: shardColor,
-        transparent: true,
-        opacity: 0.8,
+      vLine = vignette * arrive * (1.0 - turn);
+      vSheen = vignette * pow(sin(3.14159265 * turn), 2.0);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(folded, 0.0, 1.0);
+    }
+  `.replace(/WAVE_WIDTH/g, '1.9').replace(/FADE_RADIUS/g, '6.8');
+
+  function createTiling() {
+    const radius = outerRingRadius * sceneScaleProfile.contained * PHI / TILING_RING;
+    const rhombs = generatePenroseTiling({ radius: radius, iterations: 6 });
+    const lines = { position: [], center: [], fold: [] };
+    const fills = { position: [], center: [], fold: [] };
+
+    // Unit vector along whichever diagonal points more nearly outward.
+    function foldDirection(rhomb) {
+      const v = rhomb.vertices;
+      const c = rhomb.center;
+      const candidates = [[v[0], v[2]], [v[1], v[3]]].map(function (ends) {
+        const dx = ends[1][0] - ends[0][0];
+        const dy = ends[1][1] - ends[0][1];
+        const length = Math.hypot(dx, dy);
+        return { x: dx / length, y: dy / length, outward: Math.abs(dx * c[0] + dy * c[1]) / length };
       });
-      var lineMesh = new THREE.LineSegments(lineGeo, lineMat);
+      return candidates[0].outward >= candidates[1].outward ? candidates[0] : candidates[1];
+    }
 
-      // Faint fill for the shard
-      var fillShape = new THREE.Shape();
-      fillShape.moveTo(verts[0][0], verts[0][1]);
-      fillShape.lineTo(verts[1][0], verts[1][1]);
-      fillShape.lineTo(verts[2][0], verts[2][1]);
-      fillShape.closePath();
-      var fillGeo = new THREE.ShapeGeometry(fillShape);
-      var fillMat = new THREE.MeshBasicMaterial({
-        color: shardColor,
-        transparent: true,
-        opacity: 0.04,
-        side: THREE.DoubleSide,
-      });
-      var fillMesh = new THREE.Mesh(fillGeo, fillMat);
-
-      var shardGroup = new THREE.Group();
-      shardGroup.add(lineMesh);
-      shardGroup.add(fillMesh);
-      tessGroup.add(shardGroup);
-
-      // Shatter physics data
-      var cx = tile.center[0];
-      var cy = tile.center[1];
-      var dist = tile.dist;
-      var angle = Math.atan2(cy, cx);
-
-      // Velocity: gentle outward drift — elegant, not explosive
-      var speed = 1.2 + dist * 0.15;
-      var vx = Math.cos(angle) * speed;
-      var vy = Math.sin(angle) * speed;
-
-      // Minimal rotation — glass panes separating, not debris
-      var angVel = (Math.random() - 0.5) * 0.8;
-
-      // Stagger: outer tiles peel away first, dissolving inward toward center
-      var maxDist = 9;
-      var shatterDelay = (1 - (dist / maxDist)) * 0.8;
-
-      shards.push({
-        group: shardGroup,
-        lineMat: lineMat,
-        fillMat: fillMat,
-        cx: cx,
-        cy: cy,
-        dist: dist,
-        inner: tile.inner,  // true = fades out as 3D form emerges
-        vx: vx,
-        vy: vy,
-        vz: (Math.random() - 0.5) * 1.5,
-        angVel: angVel,
-        shatterDelay: shatterDelay,
-        shattered: false,
+    function push(target, rhomb, fold, corners) {
+      corners.forEach(function (corner) {
+        const v = rhomb.vertices[corner];
+        target.position.push(v[0], v[1], 0);
+        target.center.push(rhomb.center[0], rhomb.center[1]);
+        target.fold.push(fold.x, fold.y);
       });
     }
+
+    function toGeometry(source) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(source.position, 3));
+      geometry.setAttribute('aCenter', new THREE.Float32BufferAttribute(source.center, 2));
+      geometry.setAttribute('aFold', new THREE.Float32BufferAttribute(source.fold, 2));
+      return geometry;
+    }
+
+    rhombs.forEach(function (rhomb) {
+      const fold = foldDirection(rhomb);
+      push(lines, rhomb, fold, [0, 1, 1, 2, 2, 3, 3, 0]);
+      push(fills, rhomb, fold, [0, 1, 2, 0, 2, 3]);
+    });
+
+    // The whole tiling is two draw calls; the motion runs on the GPU.
+    const tilingGroup = new THREE.Group();
+    tilingGroup.add(new THREE.LineSegments(toGeometry(lines), createMaterial(tilingUniforms, TILE_VERTEX, `
+      varying float vLine;
+      varying float vSheen;
+      void main() {
+        float alpha = 0.34 * vLine + 0.14 * vSheen;
+        gl_FragColor = vec4(uColor * alpha, alpha);
+      }
+    `)));
+    tilingGroup.add(new THREE.Mesh(toGeometry(fills), createMaterial(tilingUniforms, TILE_VERTEX, `
+      varying float vLine;
+      varying float vSheen;
+      void main() {
+        float alpha = 0.06 * vSheen;
+        gl_FragColor = vec4(uColor * alpha, alpha);
+      }
+    `)));
+    tilingGroup.children.forEach(function (mesh) { mesh.frustumCulled = false; });
+    return tilingGroup;
   }
 
+  function removeTiling() {
+    if (!tiling) return;
+    scene.remove(tiling);
+    tiling.children.forEach(function (mesh) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+    tiling = null;
+  }
 
   /* --- Mouse tracking for parallax --- */
   let mouseX = 0;
@@ -276,18 +450,9 @@
     });
   }
 
-  /* --- Scroll tracking --- */
-  let scrollProgress = 0;
-  window.addEventListener('scroll', () => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    scrollProgress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-  }, { passive: true });
-
   /* --- Content-aware opacity mask --- */
   const maskCanvas = document.createElement('canvas');
   const maskCtx = maskCanvas.getContext('2d');
-
-  const MASK_SELECTORS = '.site-header, .section-prose, .section-title, .interests-list li, .projects-list li, .links-row, .site-footer p';
 
   function clearContentMask() {
     canvas.style.maskImage = 'none';
@@ -321,25 +486,25 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
 
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.filter = 'blur(' + Math.round(22 * scale) + 'px)';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-
-    const els = root.querySelectorAll(MASK_SELECTORS);
-    const pad = 20;
-
-    els.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      ctx.fillRect(
-        (r.left - pad) * scale,
-        (r.top + scrollY - pad) * scale,
-        (r.width + pad * 2) * scale,
-        (r.height + pad * 2) * scale
-      );
-    });
+    // Veil the whole column once, so an edge changes brightness only with depth.
+    // The soft edge is a shadow cast from off-canvas: Safari ignores ctx.filter.
+    const header = root.querySelector('.site-header');
+    const footer = root.querySelector('.site-footer');
+    if (header && footer) {
+      const pad = 20;
+      const top = header.getBoundingClientRect();
+      const bottom = footer.getBoundingClientRect().bottom;
+      const offset = maskCanvas.width * 2;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 44 * scale;
+      ctx.shadowOffsetX = offset;
+      ctx.fillRect((top.left - pad) * scale - offset, (top.top + scrollY - pad) * scale,
+        (top.width + pad * 2) * scale, (bottom - top.top + pad * 2) * scale);
+      ctx.shadowColor = 'transparent';
+    }
 
     ctx.globalCompositeOperation = 'source-over';
-    ctx.filter = 'none';
 
     var dataUrl = maskCanvas.toDataURL('image/png');
 
@@ -360,12 +525,23 @@
     canvas.style.webkitMaskPosition = canvas.style.maskPosition;
   }
 
+  // Several things can ask for a new mask in one frame; build it once.
+  let maskFrame = 0;
+  function queueContentMask() {
+    if (maskFrame) return;
+    maskFrame = requestAnimationFrame(function () {
+      maskFrame = 0;
+      buildContentMask();
+    });
+  }
+
   window.addEventListener('scroll', updateMaskScroll, { passive: true });
-  window.addEventListener('resize', function () {
-    if (useContentMask) requestAnimationFrame(buildContentMask);
-  });
   if (useContentMask) {
-    setTimeout(buildContentMask, 100);
+    queueContentMask();
+    // Content and web fonts arrive later and change the height of the column.
+    if (window.ResizeObserver) {
+      new ResizeObserver(queueContentMask).observe(document.getElementById('root'));
+    }
   } else {
     clearContentMask();
   }
@@ -375,7 +551,7 @@
       return;
     }
 
-    setTimeout(buildContentMask, 50);
+    queueContentMask();
   };
 
   function refreshSceneCapabilities(nextCapabilities) {
@@ -385,7 +561,7 @@
     useContentMask = true;
     baseRotationSpeed = mobileLite ? 0.00135 : 0.002;
     sceneScaleProfile = getSceneScaleProfile(capabilities);
-    renderer.setPixelRatio(getScenePixelRatio(capabilities));
+    fitToViewport();
     canvas.dataset.mode = mobileLite ? 'lite' : 'full';
 
     if (mobileLite || capabilities.touch) {
@@ -393,17 +569,17 @@
       targetMouseY = 0;
     }
 
-    if (useContentMask) requestAnimationFrame(buildContentMask);
+    if (useContentMask) queueContentMask();
     else clearContentMask();
     queueNextFrame();
   }
 
   /* --- Resize --- */
+  // Everything that depends on width follows from site:capabilitieschange.
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    refreshSceneCapabilities();
+    fitToViewport();
+    lastRenderedTimestamp = 0;
+    queueNextFrame();
   });
 
   window.addEventListener('site:capabilitieschange', function (event) {
@@ -411,36 +587,63 @@
   });
 
   /* --- Entrance animation --- */
-  // Phase 1 (0–1.5s):  Sacred geometry — dodecahedron + tessellation frozen as one pattern
-  // Phase 2 (1.5–3.5s): Tessellation shatters, dodecahedron awakens (rotation + growth)
-  // Phase 3:           Original breathing, tessellation gone
-  const HOLD_DURATION = 1.5;        // phase 1: frozen sacred pattern
-  const SHATTER_DURATION = 2.0;     // phase 2: shatter + awaken
-  let entranceElapsed = prefersReducedMotion ? (HOLD_DURATION + SHATTER_DURATION) : 0;
-  var tessellationCleanedUp = prefersReducedMotion;
+  // Every value below is a function of elapsed time, with no per-frame
+  // accumulation, so the motion is identical at any refresh rate.
+  const REVEAL_DURATION = 1.1;   // tiling fades in from the centre
+  const TRACE_START = 0.3;       // the solid is drawn on the tiling's vertices
+  const TRACE_DURATION = 1.1;
+  const EMERGE_START = 1.3;      // one move: gain depth, turn, grow, release tiles
+  const EMERGE_DURATION = 2.4;
+  const ENTRANCE_DURATION = EMERGE_START + EMERGE_DURATION;
 
-  // Dodecahedron starts at scale 0 — it grows from the center of the tiling,
-  // reaching contained size by end of hold, then expands to full size during shatter.
-  group.scale.setScalar(0);
-  if (!prefersReducedMotion) {
-    group.visible = true;  // visible from start, but at scale 0
+  // Play it on arrival and on reload, but not when coming back from another page
+  // of this site: by then the visitor wants the links, not the show.
+  function isReturningVisitor() {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    const type = navigation ? navigation.type : 'navigate';
+    if (type === 'reload') return false;
+    if (type === 'back_forward') return true;
+    return document.referrer.indexOf(window.location.origin + '/') === 0;
   }
 
-  function entranceEase(t) {
-    if (t >= 1) return 1;
-    return 1 - Math.pow(1 - t, 3);
+  const playEntrance = !prefersReducedMotion && !isReturningVisitor();
+  let entranceElapsed = playEntrance ? 0 : ENTRANCE_DURATION;
+
+  if (!playEntrance && !prefersReducedMotion) {
+    // The stylesheet's opacity transition turns this into a short fade-in.
+    canvas.style.opacity = '0';
+    canvas.getBoundingClientRect();
+    requestAnimationFrame(function () { canvas.style.opacity = ''; });
   }
 
-  function transitionEase(t) {
-    if (t >= 1) return 1;
-    return t * t * (3 - 2 * t);
+  if (playEntrance && !mobileLite && typeof generatePenroseTiling === 'function') {
+    tiling = createTiling();
+    scene.add(tiling);
+  }
+
+  // Zero velocity and zero acceleration at both ends: nothing starts or stops
+  // with a jerk.
+  function ease(t) {
+    t = THREE.MathUtils.clamp(t, 0, 1);
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  }
+
+  // Dolly zoom. At depth 0 the lens is so long that the solid is flat and lines
+  // up with the tiling; at depth 1 it is the normal camera. The size of the
+  // plane through the centre stays constant throughout.
+  function applyLens(depth) {
+    const distance = 1 / THREE.MathUtils.lerp(1 / 2000, 1 / CAMERA_DISTANCE, depth);
+    camera.position.z = distance;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(HALF_HEIGHT / distance));
+    camera.near = Math.max(0.1, distance - 10);
+    camera.far = distance + 100;
+    camera.updateProjectionMatrix();
   }
 
   /* --- Animation loop --- */
   let time = 0;
   let lastTimestamp = 0;
   let lastRenderedTimestamp = 0;
-  let processedFrameCount = 0;
   let animationFrameId = 0;
 
   function queueNextFrame() {
@@ -458,7 +661,6 @@
   function startAnimationLoop() {
     lastTimestamp = 0;
     lastRenderedTimestamp = 0;
-    processedFrameCount = 0;
     queueNextFrame();
   }
 
@@ -477,199 +679,62 @@
     lastTimestamp = timestamp;
 
     time = prefersReducedMotion ? 0 : time + dt * 0.6;
-    processedFrameCount += 1;
 
     // --- Entrance progress ---
-    entranceElapsed = prefersReducedMotion ? HOLD_DURATION + SHATTER_DURATION : entranceElapsed + dt;
-    var totalDuration = HOLD_DURATION + SHATTER_DURATION;
-    var inHold = entranceElapsed < HOLD_DURATION;
-    var inShatter = entranceElapsed >= HOLD_DURATION && entranceElapsed < totalDuration;
-    var settled = entranceElapsed >= totalDuration;
-
-    // Shatter progress: 0→1 during phase 2
-    var shatterT = inShatter ? (entranceElapsed - HOLD_DURATION) / SHATTER_DURATION : (settled ? 1 : 0);
-    var shatterProgress = transitionEase(shatterT);
+    entranceElapsed = prefersReducedMotion ? ENTRANCE_DURATION : entranceElapsed + dt;
+    var settled = entranceElapsed >= ENTRANCE_DURATION;
+    var emergeT = THREE.MathUtils.clamp((entranceElapsed - EMERGE_START) / EMERGE_DURATION, 0, 1);
+    var emergence = ease(emergeT);
 
     // Smooth mouse lerp
     mouseX += (targetMouseX - mouseX) * 0.05;
     mouseY += (targetMouseY - mouseY) * 0.05;
 
-    // Rotation: FROZEN during hold, awakens during shatter, normal after
-    if (inHold || prefersReducedMotion) {
-      // Sacred geometry — perfectly still
-      group.rotation.x = 0;
-      group.rotation.y = 0;
-      group.rotation.z = 0;
+    // Rotation: face-on and still at first, then one turn into the resting pose,
+    // where the slow drift, mouse and scroll take over.
+    if (prefersReducedMotion) {
+      group.rotation.set(0, 0, 0);
     } else {
-      // Awaken: rotation ramps up from 0 to normal
-      var awakenT = Math.min(shatterProgress, 1);
-      var rotScale = awakenT; // 0→1 during shatter
       var mouseInfluence = capabilities.touch ? 0 : (mobileLite ? 0.16 : 0.3);
-      var scrollInfluenceX = mobileLite ? Math.PI * 0.28 : Math.PI * 0.5;
-      var scrollInfluenceY = mobileLite ? Math.PI * 0.18 : Math.PI * 0.3;
-      group.rotation.x = (time * baseRotationSpeed * 0.7 + mouseY * mouseInfluence + scrollProgress * scrollInfluenceX) * rotScale;
-      group.rotation.y = (time * baseRotationSpeed + mouseX * mouseInfluence + scrollProgress * scrollInfluenceY) * rotScale;
-      group.rotation.z = (time * baseRotationSpeed * (mobileLite ? 0.18 : 0.3)) * rotScale;
-    }
-
-    // Billboard pentagons
-    if (prefersReducedMotion || !mobileLite || processedFrameCount % 2 === 0) {
-      const camQuat = camera.quaternion;
-      const invGroupQuat = group.quaternion.clone().invert();
-
-      uniqueVertices.forEach((v, i) => {
-        dummy.position.set(v.x, v.y, v.z);
-        dummy.position.applyMatrix4(group.matrixWorld);
-
-        var depthZ = dummy.position.z;
-        var depthScale = mobileLite ? 0.92 : THREE.MathUtils.clamp(
-          THREE.MathUtils.mapLinear(depthZ, -3.5, 3.5, 0.6, 1.3),
-          0.6, 1.3
-        );
-
-        dummy.position.set(v.x, v.y, v.z);
-        dummy.quaternion.copy(camQuat).premultiply(invGroupQuat);
-        dummy.scale.setScalar(depthScale);
-        dummy.updateMatrix();
-        pentMesh.setMatrixAt(i, dummy.matrix);
-      });
-      pentMesh.instanceMatrix.needsUpdate = true;
+      // Rolls with the page: near edges travel the way the text does, at a fixed
+      // fraction of its speed on every screen.
+      var radius = SOLID_RADIUS * sceneScaleProfile.contained / (2 * HALF_HEIGHT) * viewHeight;
+      var roll = 0.35 * window.scrollY / radius;
+      group.rotation.x = (time * baseRotationSpeed * 0.7 + mouseY * mouseInfluence - roll) * emergence;
+      group.rotation.y = (time * baseRotationSpeed + mouseX * mouseInfluence + roll * 0.6) * emergence
+        + FACE_ON_TURN * (1 - emergence);
+      group.rotation.z = (time * baseRotationSpeed * (mobileLite ? 0.18 : 0.3)) * emergence;
     }
 
     // Human breathing
     var breatheEased = breathe(time / 0.6);
     var breatheScale = sceneScaleProfile.settleBase + breatheEased * sceneScaleProfile.breatheAmplitude;
 
-    // Scale logic:
-    //   Hold: 0 → contained scale (grows from center of tiling)
-    //   Shatter: contained scale → original breatheScale (awakening)
-    //   Settled: original breatheScale (normal)
-    var holdT = Math.min(entranceElapsed / HOLD_DURATION, 1);
-    var holdProgress = entranceEase(holdT);
-    var finalScale;
-    if (settled) {
-      finalScale = breatheScale;
-    } else if (inShatter) {
-      finalScale = sceneScaleProfile.contained + (breatheScale - sceneScaleProfile.contained) * shatterProgress;
-    } else {
-      finalScale = sceneScaleProfile.contained * holdProgress;
-    }
+    // Holds the size at which it matches the tiling, then eases into the breath.
+    var finalScale = THREE.MathUtils.lerp(sceneScaleProfile.contained, breatheScale, emergence);
     group.scale.setScalar(finalScale);
 
-    // --- Entrance mystic effects on dodecahedron ---
-    // Hold: bold, luminous (matches tessellation intensity)
-    // Shatter: glow fades as it becomes the normal subtle wireframe
-    var glowIntensity = settled ? 0 : (inShatter ? (1 - shatterProgress) : 1);
+    // --- Dodecahedron ---
+    var baseEdgeOpacity = (mobileLite ? 0.58 : 0.5) + Math.sin(time * 0.3) * (mobileLite ? 0.06 : 0.11);
+    solidUniforms.uOpacity.value = THREE.MathUtils.lerp(0.85, baseEdgeOpacity, emergence);
+    solidUniforms.uTrace.value = ease((entranceElapsed - TRACE_START) / TRACE_DURATION);
+    solidUniforms.uDepth.value = emergence;
+    solidUniforms.uRadius.value = SOLID_RADIUS * finalScale;
+    solidUniforms.uFace.value = (mobileLite ? 0.002 : 0.004) * emergence;
+    solidUniforms.uGlint.value = 0.05 * Math.pow(Math.sin(Math.PI * emergence), 2);
 
-    var baseEdgeOpacity = (mobileLite ? 0.4 : 0.5) + Math.sin(time * 0.3) * (mobileLite ? 0.06 : 0.11);
-    edgeMat.opacity = baseEdgeOpacity + glowIntensity * (1.0 - baseEdgeOpacity);
-    faceMat.opacity = (mobileLite ? 0.003 : 0.0075) + glowIntensity * (mobileLite ? 0.03 : 0.075);
-
-    // --- Tessellation shatter animation ---
-    if (shards.length > 0 && !tessellationCleanedUp) {
-      if (inHold) {
-        // Phase 1: tiling fills the screen. Dodecahedron grows from center,
-        // gradually displacing inner tiles as it expands through them.
-        var tessGlow = 0.7 + Math.sin(time * 1.5) * 0.15;
-        // Current dodecahedron radius in world space
-        var currentRadius = 3.16 * sceneScaleProfile.contained * holdProgress;
-        for (var si = 0; si < shards.length; si++) {
-          var s = shards[si];
-          if (s.inner && s.dist < currentRadius) {
-            // This tile is now inside the growing dodecahedron — fade it out
-            var overlapT = Math.min((currentRadius - s.dist) / 0.8, 1);
-            s.lineMat.opacity = tessGlow * (1 - overlapT);
-            s.fillMat.opacity = 0.035 * (1 - overlapT);
-          } else {
-            s.lineMat.opacity = tessGlow;
-            s.fillMat.opacity = 0.035;
-          }
-        }
-        tessGroup.visible = true;
-      } else if (inShatter) {
-        // Phase 2: the 3D dodecahedron is at contained size.
-        // Inner tiles finish fading. Outer tiles shatter outward.
-        // Dodecahedron expands to full size.
-
-        var emergeT = Math.min(shatterProgress * 2, 1);
-
-        var shatterElapsed = entranceElapsed - HOLD_DURATION;
-
-        for (var si = 0; si < shards.length; si++) {
-          var s = shards[si];
-
-          if (s.inner) {
-            // Inner tiles: fade out as 3D form replaces them
-            var innerFade = 1 - emergeT;
-            s.lineMat.opacity = 0.7 * innerFade;
-            s.fillMat.opacity = 0.035 * innerFade;
-            if (innerFade <= 0) s.group.visible = false;
-            continue;
-          }
-
-          // Outer tiles: shatter outward
-          var localT = shatterElapsed - s.shatterDelay;
-
-          if (localT <= 0) {
-            s.lineMat.opacity = 0.7 * (1 - shatterProgress * 0.3);
-            continue;
-          }
-
-          if (!s.shattered) {
-            s.shattered = true;
-          }
-
-          // Graceful outward drift — accelerates gently
-          var accel = 1 + localT * 0.5;
-          s.group.position.x += s.vx * dt * accel;
-          s.group.position.y += s.vy * dt * accel;
-          s.group.position.z += s.vz * 0.3 * dt;
-
-          // Subtle rotation — glass pane separating, not tumbling debris
-          s.group.rotation.z += s.angVel * dt;
-
-          // Long, soft fade — dissolves into nothing
-          var fadeT = Math.min(localT / (SHATTER_DURATION * 0.85), 1);
-          var fadeEase = fadeT * fadeT;  // ease-in: starts slow, finishes quick
-          s.lineMat.opacity = 0.7 * (1 - fadeEase);
-          s.fillMat.opacity = 0.035 * (1 - fadeEase);
-
-          if (fadeT >= 1) {
-            s.group.visible = false;
-          }
-        }
-      } else if (settled && !tessellationCleanedUp) {
-        // Cleanup: remove tessellation from scene
-        scene.remove(tessGroup);
-        tessGroup.traverse(function (obj) {
-          if (obj.geometry) obj.geometry.dispose();
-          if (obj.material) obj.material.dispose();
-        });
-        shards.length = 0;
-        tessellationCleanedUp = true;
-      }
+    // --- Tiling and lens ---
+    if (!settled) {
+      applyLens(emergence);
+      tilingUniforms.uReveal.value = THREE.MathUtils.clamp(entranceElapsed / REVEAL_DURATION, 0, 1);
+      tilingUniforms.uRelease.value = THREE.MathUtils.clamp(emergeT / 0.85, 0, 1);
+    } else if (camera.position.z !== CAMERA_DISTANCE || tiling) {
+      applyLens(1);
+      camera.position.z = CAMERA_DISTANCE;
+      removeTiling();
     }
 
-    // Theme-reactive color
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var targetHex = isDark ? 0xc9a84c : 0x4a4640;
-    if (edgeMat.color.getHex() !== targetHex) {
-      edgeMat.color.setHex(targetHex);
-      faceMat.color.setHex(targetHex);
-      pentMat.color.setHex(targetHex);
-      // Update tessellation colors too
-      for (var si = 0; si < shards.length; si++) {
-        shards[si].lineMat.color.setHex(targetHex);
-        shards[si].fillMat.color.setHex(targetHex);
-      }
-    }
-
-    // --- Time bridge: export state to CSS custom properties ---
-    var docStyle = document.documentElement.style;
-    docStyle.setProperty('--dodeca-breathe', breatheEased.toFixed(3));
-    docStyle.setProperty('--dodeca-rx', ((group.rotation.x * 180 / Math.PI) % 360).toFixed(1));
-    docStyle.setProperty('--dodeca-ry', ((group.rotation.y * 180 / Math.PI) % 360).toFixed(1));
-    docStyle.setProperty('--dodeca-rz', ((group.rotation.z * 180 / Math.PI) % 360).toFixed(1));
+    setThemeColor(themeColor.value);
 
     renderer.render(scene, camera);
   }

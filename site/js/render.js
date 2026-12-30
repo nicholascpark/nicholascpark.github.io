@@ -57,6 +57,9 @@ window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',
 
 window.addEventListener('resize', function () {
   if (capabilitySyncFrame) return;
+  // On a phone, a height-only change is the address bar sliding away.
+  var current = getSiteCapabilities();
+  if (current.touch && window.innerWidth === current.width) return;
 
   capabilitySyncFrame = requestAnimationFrame(function () {
     capabilitySyncFrame = 0;
@@ -67,7 +70,8 @@ window.addEventListener('resize', function () {
 /* --- Theme detection --- */
 
 function getStoredTheme() {
-  var storedTheme = localStorage.getItem('theme');
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
   return storedTheme === 'dark' || storedTheme === 'light'
     ? storedTheme
     : null;
@@ -99,7 +103,8 @@ document.documentElement.classList.add('is-loading');
 
 (async function () {
   const root = document.getElementById('root');
-  root.innerHTML = createLoadingShell();
+  // The no-script header doubles as the loading and failure state.
+  root.innerHTML = root.querySelector('noscript').textContent;
 
   try {
     const nicholas = await fetchProfile('site/profile.json');
@@ -107,28 +112,24 @@ document.documentElement.classList.add('is-loading');
     document.title = nicholas.name;
     document.querySelector('meta[name="description"]').setAttribute('content', nicholas.description);
 
-    root.innerHTML = '';
-    root.appendChild(wrapGlass(renderHeader(nicholas), 'glass-card-header'));
-    root.appendChild(createSacredDivider());
-    root.appendChild(wrapGlass(renderAbout(siteContent)));
-    root.appendChild(createSacredDivider());
-    root.appendChild(wrapGlass(renderProjects(nicholas)));
-    root.appendChild(createSacredDivider());
-    root.appendChild(wrapGlass(renderInterests(nicholas)));
-    root.appendChild(renderFooter(nicholas));
+    const main = document.createElement('main');
+    main.append(
+      createSectionDivider(), renderAbout(siteContent),
+      createSectionDivider(), renderProjects(nicholas),
+      createSectionDivider(), renderInterests(nicholas)
+    );
+    root.replaceChildren(renderHeader(nicholas), main, renderFooter(nicholas));
 
     // Scroll-triggered reveals
     initScrollReveals();
-    // Mouse proximity glow tracking
-    initMouseGlow();
-    // Subtle content parallax
-    initParallax();
     if (window.rebuildContentMask) window.rebuildContentMask();
     document.documentElement.classList.remove('is-loading');
     document.documentElement.classList.remove('has-load-error');
   } catch (err) {
     console.error('Failed to render site:', err);
-    root.innerHTML = createLoadingShell('Failed to load. Please try refreshing.');
+    const notice = elText('p', 'The rest of this page did not load. Please refresh.', 'tagline');
+    notice.setAttribute('role', 'status');
+    root.querySelector('.links-row').before(notice);
     document.documentElement.classList.remove('is-loading');
     document.documentElement.classList.add('has-load-error');
   }
@@ -142,53 +143,19 @@ async function fetchProfile(path) {
   return response.json();
 }
 
-function createLoadingShell(message) {
-  var status = message || 'Loading...';
+/* --- Section divider --- */
 
-  return [
-    '<div class="loading-shell" role="status" aria-live="polite">',
-    '<p class="loading-name">Nicholas C. Park</p>',
-    '<p class="loading">' + status + '</p>',
-    '<div class="loading-line"></div>',
-    '<div class="loading-line short"></div>',
-    '</div>',
-  ].join('');
-}
-
-/* --- Sacred geometry divider --- */
-
-function createSacredDivider() {
+// One vertex of the solid, drawn as the same pentagon that marks its corners.
+// The edges on either side are drawn in the stylesheet.
+function createSectionDivider() {
   const divider = el('div', 'section-divider reveal');
-
-  // Small sacred geometry symbol — a simplified Seed of Life / hexagram
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '20');
-  svg.setAttribute('height', '20');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '0.8');
-
-  // Central circle
-  const c1 = document.createElementNS(svgNS, 'circle');
-  c1.setAttribute('cx', '12');
-  c1.setAttribute('cy', '12');
-  c1.setAttribute('r', '4');
-  svg.appendChild(c1);
-
-  // Outer ring
-  const c2 = document.createElementNS(svgNS, 'circle');
-  c2.setAttribute('cx', '12');
-  c2.setAttribute('cy', '12');
-  c2.setAttribute('r', '9');
-  svg.appendChild(c2);
-
-  // Diamond / rotated square inside
-  const diamond = document.createElementNS(svgNS, 'polygon');
-  diamond.setAttribute('points', '12,3 21,12 12,21 3,12');
-  svg.appendChild(diamond);
-
+  svg.setAttribute('viewBox', '-1 -1 2 2');
+  svg.setAttribute('aria-hidden', 'true');
+  const vertex = document.createElementNS(svgNS, 'polygon');
+  vertex.setAttribute('points', '0,-1 .951,-.309 .588,.809 -.588,.809 -.951,-.309');
+  svg.appendChild(vertex);
   divider.appendChild(svg);
   return divider;
 }
@@ -200,7 +167,12 @@ function renderHeader(profile) {
 
   header.appendChild(elText('h1', profile.name));
 
-  header.appendChild(elText('p', profile.tagline, 'tagline'));
+  const tagline = el('p', 'tagline');
+  profile.tagline.split(' \u00b7 ').forEach((part, i) => {
+    if (i > 0) tagline.appendChild(elText('span', ' \u00b7 ', 'tagline-sep'));
+    tagline.appendChild(elText('span', part, 'tagline-part'));
+  });
+  header.appendChild(tagline);
 
   // Links row
   const links = el('nav', 'links-row');
@@ -222,6 +194,7 @@ function renderHeader(profile) {
   linkData.forEach((link, i) => {
     if (i > 0) {
       const sep = el('span', 'separator');
+      sep.setAttribute('aria-hidden', 'true');
       sep.textContent = '\u00b7';
       links.appendChild(sep);
     }
@@ -243,16 +216,37 @@ function renderHeader(profile) {
   toggle.setAttribute('aria-label', 'Toggle dark mode');
   toggle.setAttribute('aria-pressed', String(isDarkMode()));
   setToggleIcon(toggle, isDarkMode());
+  var themeTransition = null;
   toggle.addEventListener('click', function () {
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var next = dark ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
-    applyThemeMeta(next);
-    setToggleIcon(toggle, next === 'dark');
-    toggle.setAttribute('aria-pressed', String(next === 'dark'));
-    window.dispatchEvent(new Event('site:themechange'));
-    if (window.rebuildContentMask) window.rebuildContentMask();
+    var root = document.documentElement;
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+
+    function applyTheme() {
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked */ }
+      applyThemeMeta(next);
+      setToggleIcon(toggle, next === 'dark');
+      toggle.setAttribute('aria-pressed', String(next === 'dark'));
+      window.dispatchEvent(new Event('site:themechange'));
+    }
+
+    // One crossfade of the whole page, canvas included. Per-element colour
+    // transitions are held off so nothing trails behind the background.
+    root.classList.add('is-switching-theme');
+    if (!document.startViewTransition || getSiteCapabilities().reducedMotion) {
+      applyTheme();
+      root.getBoundingClientRect(); // settle the new colours before transitions return
+      root.classList.remove('is-switching-theme');
+      return;
+    }
+
+    // A quick second click skips the first crossfade; only the latest one cleans up.
+    var transition = document.startViewTransition(applyTheme);
+    themeTransition = transition;
+    transition.ready.catch(function () { /* skipped */ });
+    transition.finished.finally(function () {
+      if (transition === themeTransition) root.classList.remove('is-switching-theme');
+    });
   });
   header.appendChild(toggle);
 
@@ -267,7 +261,7 @@ function renderAbout(siteContent) {
   const prose = el('div', 'section-prose');
   siteContent.about.forEach(function (text) {
     const p = document.createElement('p');
-    p.textContent = text.trim();
+    p.textContent = keepHyphens(text.trim());
     prose.appendChild(p);
   });
 
@@ -279,12 +273,13 @@ function renderInterests(nicholas) {
   const section = el('section', 'section reveal');
   section.appendChild(elText('h2', 'Interests', 'section-title'));
 
-  const list = el('ul', 'interests-list reveal-stagger');
+  const list = el('ul', 'interests-list');
+  list.setAttribute('role', 'list'); // Safari drops it with list-style: none
 
   nicholas.interests.forEach((interest) => {
     const li = document.createElement('li');
 
-    const name = el('div', 'interest-name');
+    const name = el('h3', 'interest-name');
     name.textContent = interest.name;
     li.appendChild(name);
 
@@ -303,12 +298,13 @@ function renderProjects(nicholas) {
   const section = el('section', 'section reveal');
   section.appendChild(elText('h2', 'Selected Work', 'section-title'));
 
-  const list = el('ul', 'projects-list reveal-stagger');
+  const list = el('ul', 'projects-list');
+  list.setAttribute('role', 'list'); // Safari drops it with list-style: none
 
   nicholas.projects.featured.forEach((project) => {
     const li = document.createElement('li');
 
-    const name = el('div', 'project-name');
+    const name = el('h3', 'project-name');
     const a = document.createElement('a');
     a.href = project.url;
     a.textContent = project.name;
@@ -318,7 +314,7 @@ function renderProjects(nicholas) {
     li.appendChild(name);
 
     const tagline = el('div', 'project-tagline');
-    tagline.textContent = project.tagline;
+    tagline.textContent = keepHyphens(project.tagline);
     li.appendChild(tagline);
 
     list.appendChild(li);
@@ -337,15 +333,12 @@ function renderFooter(profile) {
   return footer;
 }
 
-/* --- Glass card wrapper --- */
-
-function wrapGlass(content, className) {
-  const card = el('div', className || 'glass-card');
-  card.appendChild(content);
-  return card;
-}
-
 /* --- Utilities --- */
+
+// Keep compound words whole at line ends (word joiner after the hyphen).
+function keepHyphens(text) {
+  return text.replace(/(\w)-(?=\w)/g, '$1-\u2060');
+}
 
 function el(tag, className) {
   const element = document.createElement(tag);
@@ -362,7 +355,7 @@ function elText(tag, text, className) {
 /* --- Scroll-triggered reveals --- */
 
 function initScrollReveals() {
-  const revealEls = document.querySelectorAll('.reveal, .reveal-stagger');
+  const revealEls = document.querySelectorAll('.reveal');
   const capabilities = getSiteCapabilities();
   if (capabilities.reducedMotion) {
     revealEls.forEach((element) => element.classList.add('revealed'));
@@ -387,85 +380,14 @@ function initScrollReveals() {
   revealEls.forEach((el) => observer.observe(el));
 }
 
-/* --- Mouse proximity glow + click gleam --- */
-
-function initMouseGlow() {
-  if (getSiteCapabilities().touch || getSiteCapabilities().reducedMotion) return;
-
-  // Create viewport-wide glow overlay
-  var glow = document.createElement('div');
-  glow.id = 'cursor-glow';
-  document.body.appendChild(glow);
-
-  // Track cursor — viewport coordinates (fixed positioning)
-  document.addEventListener('mousemove', function (e) {
-    if (getSiteCapabilities().reducedMotion) return;
-    glow.style.setProperty('--mouse-x', e.clientX + 'px');
-    glow.style.setProperty('--mouse-y', e.clientY + 'px');
-  });
-
-  // Click gleam — radial pulse from click point
-  document.addEventListener('click', function (e) {
-    if (getSiteCapabilities().reducedMotion) return;
-    var gleam = document.createElement('div');
-    gleam.className = 'click-gleam';
-    gleam.style.left = e.clientX + 'px';
-    gleam.style.top = e.clientY + 'px';
-    document.body.appendChild(gleam);
-    gleam.addEventListener('animationend', function () {
-      gleam.remove();
-    });
-  });
-}
-
-/* --- Subtle content parallax --- */
-
-function initParallax() {
-  var titles = document.querySelectorAll('.section-title');
-  var ticking = false;
-
-  function resetTransforms() {
-    titles.forEach(function (el) {
-      el.style.transform = '';
-    });
-  }
-
-  window.addEventListener('scroll', function () {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () {
-      var capabilities = getSiteCapabilities();
-      if (capabilities.reducedMotion || capabilities.mobileLite) {
-        resetTransforms();
-        ticking = false;
-        return;
-      }
-
-      var vh = window.innerHeight;
-      titles.forEach(function (el) {
-        var rect = el.getBoundingClientRect();
-        var offset = (rect.top / vh - 0.5) * 8;
-        el.style.transform = 'translateY(' + offset.toFixed(1) + 'px)';
-      });
-      ticking = false;
-    });
-  }, { passive: true });
-
-  window.addEventListener('site:capabilitieschange', function (event) {
-    if (event.detail.mobileLite || event.detail.reducedMotion) {
-      resetTransforms();
-    }
-  });
-}
-
 /* --- Theme toggle icons (SVG) --- */
 
 function setToggleIcon(btn, isDark) {
   if (isDark) {
     // Sun icon
-    btn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>';
+    btn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>';
   } else {
     // Crescent moon icon
-    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" stroke="none" opacity="0.7"/><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    btn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   }
 }

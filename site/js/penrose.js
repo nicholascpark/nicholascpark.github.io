@@ -1,14 +1,20 @@
 /**
  * Penrose P3 tiling generator — Robinson triangle subdivision.
- * Produces triangle shard data for the dodecahedron entrance animation.
+ *
+ * Subdivision works on half-rhombs. Each triangle's BC side is the diagonal it
+ * shares with its mirror twin, not an edge of the tiling, so the halves are
+ * joined at the end and only true rhombs are returned.
+ *
+ * @param {object} config
+ * @param {number} config.radius — circumradius of the starting decagon
+ * @param {number} config.iterations — subdivision depth
+ * @returns {Array<{vertices: number[][], center: number[]}>}
  */
 
 // eslint-disable-next-line no-unused-vars
 function generatePenroseTiling(config) {
   var radius = config.radius || 6;
   var iterations = config.iterations || 4;
-  var innerRadius = config.innerRadius || 2.5;  // tiles within this are "inner" (dodecahedron zone)
-  var maxRadius = config.maxRadius || 8;
 
   var PHI = (1 + Math.sqrt(5)) / 2;
 
@@ -51,24 +57,23 @@ function generatePenroseTiling(config) {
     triangles = next;
   }
 
-  // Filter and compute metadata
-  var result = [];
-  for (var t = 0; t < triangles.length; t++) {
-    var tri = triangles[t];
-    var cx = (tri.A[0] + tri.B[0] + tri.C[0]) / 3;
-    var cy = (tri.A[1] + tri.B[1] + tri.C[1]) / 3;
-    var dist = Math.sqrt(cx * cx + cy * cy);
+  // Join mirror twins across their shared diagonal. Halves left without a twin
+  // sit on the outer boundary and are dropped.
+  var halves = new Map();
+  var rhombs = [];
+  triangles.forEach(function (half) {
+    var cx = (half.B[0] + half.C[0]) / 2;
+    var cy = (half.B[1] + half.C[1]) / 2;
+    var key = Math.round(cx * 1e4) + ',' + Math.round(cy * 1e4);
+    var twin = halves.get(key);
 
-    if (dist < maxRadius) {
-      result.push({
-        vertices: [tri.A, tri.B, tri.C],
-        center: [cx, cy],
-        dist: dist,
-        type: tri.type,
-        inner: dist < innerRadius,  // true = part of the dodecahedron zone
-      });
+    if (!twin) {
+      halves.set(key, half);
+      return;
     }
-  }
 
-  return result;
+    rhombs.push({ vertices: [half.A, half.B, twin.A, half.C], center: [cx, cy] });
+  });
+
+  return rhombs;
 }

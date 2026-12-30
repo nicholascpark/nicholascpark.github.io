@@ -1,5 +1,6 @@
 /**
- * Site renderer: reads the explicitly public site/profile.json.
+ * Site renderer: reads the explicitly public site/profile.json and writings/index.json.
+ * Essay pages arrive already rendered and only take the theme toggle from here.
  * Private resume sources and generated drafts are never fetched by the browser.
  */
 
@@ -103,11 +104,21 @@ document.documentElement.classList.add('is-loading');
 
 (async function () {
   const root = document.getElementById('root');
+  if ('static' in root.dataset) {
+    root.querySelector('.site-header').appendChild(createThemeToggle());
+    document.documentElement.classList.remove('is-loading');
+    return;
+  }
+
   // The no-script header doubles as the loading and failure state.
   root.innerHTML = root.querySelector('noscript').textContent;
 
   try {
-    const nicholas = await fetchProfile('site/profile.json');
+    const [nicholas, writings] = await Promise.all([
+      fetchJson('site/profile.json'),
+      // The rest of the page stands without the list.
+      fetchJson('writings/index.json').catch(() => []),
+    ]);
     const siteContent = nicholas;
     document.title = nicholas.name;
     document.querySelector('meta[name="description"]').setAttribute('content', nicholas.description);
@@ -115,9 +126,12 @@ document.documentElement.classList.add('is-loading');
     const main = document.createElement('main');
     main.append(
       createSectionDivider(), renderAbout(siteContent),
-      createSectionDivider(), renderProjects(nicholas),
-      createSectionDivider(), renderInterests(nicholas)
+      createSectionDivider(), renderProjects(nicholas)
     );
+    if (writings.length > 0) {
+      main.append(createSectionDivider(), renderWritings(writings));
+    }
+    main.append(createSectionDivider(), renderInterests(nicholas));
     root.replaceChildren(renderHeader(nicholas), main, renderFooter(nicholas));
 
     // Scroll-triggered reveals
@@ -137,7 +151,7 @@ document.documentElement.classList.add('is-loading');
 
 /* --- Data fetching --- */
 
-async function fetchProfile(path) {
+async function fetchJson(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`Failed to fetch ${path}: ${response.status}`);
   return response.json();
@@ -210,7 +224,13 @@ function renderHeader(profile) {
 
   header.appendChild(links);
 
-  // Theme toggle — aligned with the name, right side
+  header.appendChild(createThemeToggle());
+
+  return header;
+}
+
+// Sits at the right of the page header.
+function createThemeToggle() {
   const toggle = document.createElement('button');
   toggle.className = 'theme-toggle';
   toggle.setAttribute('aria-label', 'Toggle dark mode');
@@ -248,9 +268,7 @@ function renderHeader(profile) {
       if (transition === themeTransition) root.classList.remove('is-switching-theme');
     });
   });
-  header.appendChild(toggle);
-
-  return header;
+  return toggle;
 }
 
 function renderAbout(siteContent) {
@@ -321,6 +339,45 @@ function renderProjects(nicholas) {
   });
 
   section.appendChild(list);
+  return section;
+}
+
+const RECENT_WRITINGS = 5;
+
+function renderWritings(writings) {
+  const section = el('section', 'section reveal');
+  section.appendChild(elText('h2', 'Writings', 'section-title'));
+
+  const list = el('ul', 'writings-list');
+  list.setAttribute('role', 'list'); // Safari drops it with list-style: none
+
+  writings.slice(0, RECENT_WRITINGS).forEach((writing) => {
+    const li = document.createElement('li');
+
+    const name = el('h3', 'writing-name');
+    const a = elText('a', writing.title);
+    a.href = writing.url;
+    name.appendChild(a);
+    li.appendChild(name);
+
+    const date = elText('time', writing.dateLabel, 'writing-date');
+    date.dateTime = writing.date;
+    li.appendChild(date);
+
+    if (writing.description) {
+      li.appendChild(elText('p', keepHyphens(writing.description), 'writing-description'));
+    }
+
+    list.appendChild(li);
+  });
+
+  section.appendChild(list);
+
+  if (writings.length > RECENT_WRITINGS) {
+    const all = elText('a', 'All writings', 'writings-all');
+    all.href = '/writings/';
+    section.appendChild(all);
+  }
   return section;
 }
 

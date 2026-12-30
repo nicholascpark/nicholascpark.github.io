@@ -10,6 +10,9 @@ writing drafts are excluded from this public repository.
 |------|---------|------------|
 | `site/profile.json` | Manually curated website content | Yes |
 | `site/js/render.js`, `site/css/`, `index.html` | Website rendering and design | Yes |
+| `writings/*.md` | Essays and thoughts, one Markdown file each | Yes |
+| `writings/*/index.html`, `writings/index.*` | Pages built from those files | Yes |
+| `scripts/build_writings.py`, `templates/writing.html.j2` | Essay page builder and template | Yes |
 | `rl-academy/` | Built public copy of the RL notebook (math only) | Yes |
 | `nicholas.yaml` | Private resume and professional profile source | No |
 | `identity/positioning.md` | Optional private writing strategy | No |
@@ -47,6 +50,37 @@ The old post-commit generation hook is disabled.
 `.gitignore` prevents ordinary additions but does not remove previously tracked
 files or erase Git history. Private files must also be untracked. Removing an
 accidentally published file requires a separate history and hosting cleanup.
+
+## Essays and thoughts
+
+Each piece is one Markdown file in `writings/`. The file name becomes the address:
+`writings/on-attention.md` is published at `/writings/on-attention/`.
+
+```markdown
+---
+title: On attention
+date: 2026-01-31
+description: One optional sentence, shown under the title in lists and link previews.
+---
+
+The text starts here.
+```
+
+1. Write the draft in ignored `outputs/`. Everything in `writings/` is public once
+   pushed, the Markdown files included.
+2. Move it to `writings/` and run `python3 scripts/build_writings.py`
+   (needs `pip install -r requirements.txt`).
+3. Preview with `python3 -m http.server`, then commit the Markdown file and the
+   built pages together. CI fails if they do not match.
+
+The homepage lists the five latest pieces and `/writings/` lists all of them. With
+no pieces, neither appears. Quote a title that contains a colon. Footnotes, tables,
+code blocks, and quotes work; LaTeX math does not. Put images in `writings/<name>/`
+and reference them by file name, for example `![A diagram](diagram.png)`. Renaming
+a file changes its address and breaks existing links to it.
+
+After changing the template, the site name, or the `?v=` versions in `index.html`,
+run the builder again.
 
 ## Local resume updates
 

@@ -44,7 +44,7 @@ def parse_writing(slug, text):
     )
     if not body:
         raise ValueError(f"{slug}.md: there is no text below the --- block")
-    texts = {key: curly_quotes(str(meta.get(key) or "").strip()) for key in TEXT_FIELDS}
+    texts = {key: typeset(str(meta.get(key) or "").strip()) for key in TEXT_FIELDS}
     return {
         **texts,
         "slug": slug,
@@ -56,8 +56,9 @@ def parse_writing(slug, text):
     }
 
 
-def curly_quotes(text):
-    """Match the quotes and apostrophes that the smarty extension gives the body."""
+def typeset(text):
+    """Curly quotes, as the smarty extension gives the body, and a dash for a spaced hyphen."""
+    text = text.replace(" - ", " \u2013 ")
     text = re.sub(r"(^|[\s(\[\u2014\u201c])'", "\\1\u2018", text).replace("'", "\u2019")
     return re.sub(r'(^|[\s(\[\u2014\u2018])"', "\\1\u201c", text).replace('"', "\u201d")
 

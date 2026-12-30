@@ -32,8 +32,8 @@ this workflow is the current source of truth.
 
 Open `/edit/` on the live site and sign in. It shows the homepage itself: click any
 text or header link to change it in place, use the `+` links to add items, and open
-a piece under Writings to edit or delete it. Publishing commits to `main` through GitHub, and the site updates
-a minute or two later.
+a piece under Writings to edit or delete it. Publishing commits to `main` through
+GitHub, and the site updates a minute or two later.
 
 The page can be opened by anyone, but it does nothing without a GitHub access token
 that can write to this repository. Create a fine-grained token limited to this
@@ -41,8 +41,15 @@ repository with only `Contents: Read and write`, and let the browser save it as 
 password. The page keeps it in memory only and can contact only GitHub. If it leaks,
 revoke it in GitHub under Settings → Developer settings.
 
-Unpublished text stays in that browser, not in the repository. The name, the search
-description, and essay images are changed in the repository instead.
+Each piece has two sides. The notebook holds the question, a first answer, earlier
+answers and what changed them, notes from reading, and what is known, unknown, and
+chosen anyway. The page is what gets published. Text moves from the notebook to the
+page only through "Put on the page", and the notebook is never sent to GitHub.
+
+Notebooks and unpublished text stay in that browser, not in the repository. Browsers
+can clear them (Safari may after a week without a visit), so download a copy of any
+notebook worth keeping. The name, the search description, and essay images are
+changed in the repository instead.
 
 ## Website updates
 

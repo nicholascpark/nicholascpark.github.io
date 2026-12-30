@@ -47,6 +47,10 @@ class BuildWritingsTests(unittest.TestCase):
         self.assertIn("Does “it” survive?", files["writings/full/index.html"])
         self.assertIn("It can’t.", files["writings/full/index.html"])
 
+    def test_symbols_in_a_title_are_typeset_and_escaped(self):
+        page = render_all(self.make_site(a=source('\'"x < 1" - Why\'')))["writings/a/index.html"]
+        self.assertIn("“x &lt; 1” – Why</h1>", page)
+
     def test_mistakes_are_rejected(self):
         for slug, text in {
             "Bad Name": source(), "no-front-matter": "Text.", "no-title": source(title=""),

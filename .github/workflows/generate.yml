@@ -17,7 +17,41 @@ jobs:
           python-version: "3.12"
       - name: Check tracked files and public website data
         run: python scripts/check_public_data.py
+      # On main the job below rebuilds them instead.
       - name: Check that essay pages match their Markdown sources
+        if: github.ref != 'refs/heads/main'
         run: |
           pip install -r requirements.txt
           python scripts/build_writings.py --check
+
+  # The editor at /edit/ commits only the Markdown, so build its pages here.
+  # This reads nothing but public files.
+  build-writings:
+    needs: privacy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: build-writings
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/build_writings.py
+      - name: Publish changed pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add writings
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build essay pages"
+          git push origin HEAD:main
+          # A push made with this token does not start a Pages build by itself.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

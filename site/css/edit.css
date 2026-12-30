@@ -1,0 +1,150 @@
+/* The private editor at /edit/. Everything else comes from style.css. */
+
+#editor form,
+#editor fieldset {
+  display: grid;
+  gap: 1.1rem;
+  border: 0;
+  min-width: 0;
+}
+
+#editor .page-title {
+  margin-bottom: 1.5rem;
+}
+
+#editor h2,
+#editor legend {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.45rem;
+  color: var(--color-gold);
+}
+
+#editor h2 {
+  margin: 2.5rem 0 1rem;
+}
+
+#editor legend {
+  padding-top: 1.5rem;
+  margin-bottom: 0.8rem;
+}
+
+#editor label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+#editor input,
+#editor textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: 300 1rem/1.6 var(--font-sans);
+  color: var(--color-text-bright);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 3px;
+  color-scheme: inherit;
+}
+
+#editor input:focus-visible,
+#editor textarea:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+#editor textarea {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 4.5rem;
+}
+
+#editor textarea.essay {
+  min-height: 24rem;
+  font: 400 1.16rem/1.6 var(--font-serif);
+}
+
+#editor button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  font: 400 0.86rem var(--font-sans);
+  color: var(--color-text);
+  background: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+#editor button:hover:not(:disabled) {
+  color: var(--color-gold);
+  border-color: var(--color-gold);
+}
+
+#editor button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#editor button.primary {
+  color: var(--color-bg);
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+}
+
+#editor button.primary:hover:not(:disabled) {
+  color: var(--color-bg);
+  background: var(--color-gold-bright);
+}
+
+#editor .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* The publish bar stays in reach on long forms. */
+#editor .publish-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 0.9rem 0;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+#editor .item {
+  display: grid;
+  gap: 0.7rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+#editor .choices {
+  display: grid;
+  gap: 0.6rem;
+}
+
+#editor .choices button {
+  text-align: left;
+}
+
+#editor .hint,
+#editor .status {
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+#editor .hint a {
+  color: var(--color-gold);
+}
+
+#editor .status {
+  flex-basis: 100%;
+  color: var(--color-text-bright);
+}
+
+#editor .status:empty {
+  display: none;
+}

@@ -13,6 +13,7 @@ writing drafts are excluded from this public repository.
 | `writings/*.md` | Essays and thoughts, one Markdown file each | Yes |
 | `writings/*/index.html`, `writings/index.*` | Pages built from those files | Yes |
 | `scripts/build_writings.py`, `templates/writing.html.j2` | Essay page builder and template | Yes |
+| `edit/`, `site/js/edit.js`, `site/css/edit.css` | Private editor; GitHub decides who can publish | Yes |
 | `rl-academy/` | Built public copy of the RL notebook (math only) | Yes |
 | `nicholas.yaml` | Private resume and professional profile source | No |
 | `identity/positioning.md` | Optional private writing strategy | No |
@@ -26,6 +27,21 @@ website. `generate.py --only site-content` produces an ignored local draft, not
 live website content. Review any text before manually copying it into the public
 JSON. Historical architecture notes describing automatic publication are obsolete;
 this workflow is the current source of truth.
+
+## Editing in the browser
+
+Open `/edit/` on the live site to change the homepage text or to write, edit, and
+delete essays. Publishing commits to `main` through GitHub, and the site updates
+a minute or two later.
+
+The page can be opened by anyone, but it does nothing without a GitHub access token
+that can write to this repository. Create a fine-grained token limited to this
+repository with only `Contents: Read and write`, and let the browser save it as a
+password. The page keeps it in memory only and can contact only GitHub. If it leaks,
+revoke it in GitHub under Settings → Developer settings.
+
+Unpublished text stays in that browser, not in the repository. The name, the search
+description, and essay images are changed in the repository instead.
 
 ## Website updates
 
@@ -43,7 +59,7 @@ Keep content in the public JSON and presentation behavior in code. The JSON uses
 an explicit field allowlist; it does not contain employment history, work dates,
 resume sections, phone numbers, or private positioning notes. CI checks the tracked
 file boundary, public JSON structure, copied profile notes, and phone examples
-without generating or publishing content. Use fictional organizations and phone
+without generating or publishing private content. Use fictional organizations and phone
 examples in the reserved 555-0100–0199 range in code, tests, and documentation.
 The old post-commit generation hook is disabled.
 
@@ -71,7 +87,8 @@ The text starts here.
 2. Move it to `writings/` and run `python3 scripts/build_writings.py`
    (needs `pip install -r requirements.txt`).
 3. Preview with `python3 -m http.server`, then commit the Markdown file and the
-   built pages together. CI fails if they do not match.
+   built pages together. CI fails on other branches if they do not match; on `main`
+   it rebuilds and commits them, which is how pieces from `/edit/` get their pages.
 
 The homepage lists the five latest pieces and `/writings/` lists all of them. With
 no pieces, neither appears. Quote a title that contains a colon. Footnotes, tables,

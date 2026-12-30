@@ -30,8 +30,9 @@ this workflow is the current source of truth.
 
 ## Editing in the browser
 
-Open `/edit/` on the live site to change the homepage text or to write, edit, and
-delete essays. Publishing commits to `main` through GitHub, and the site updates
+Open `/edit/` on the live site and sign in. It shows the homepage itself: click any
+text or header link to change it in place, use the `+` links to add items, and open
+a piece under Writings to edit or delete it. Publishing commits to `main` through GitHub, and the site updates
 a minute or two later.
 
 The page can be opened by anyone, but it does nothing without a GitHub access token

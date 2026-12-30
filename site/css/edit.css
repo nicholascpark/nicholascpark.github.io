@@ -1,150 +1,246 @@
-/* The private editor at /edit/. Everything else comes from style.css. */
+/* The private editor at /edit/. The page itself keeps the styles of style.css;
+   editing works as in the RL Academy notebook: click text, change it in place. */
 
-#editor form,
-#editor fieldset {
-  display: grid;
-  gap: 1.1rem;
+.editing #root {
+  padding-bottom: 8rem;
+}
+
+.editing .reveal,
+.editing .section-divider svg,
+.editing .section-divider::before,
+.editing .section-divider::after {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* --- Text that can be edited --- */
+
+.editing [data-edit] {
+  cursor: text;
+}
+
+.editing [data-edit]:not(:has(.editor)):hover {
+  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
+}
+
+.editing [data-edit]:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.editing [data-edit]:empty::before {
+  content: attr(data-empty);
+  color: var(--color-text-muted);
+}
+
+/* The arrow promises a visit; here a click edits. */
+.editing .project-name a::after {
+  display: none;
+}
+
+/* --- Text being edited --- */
+
+.in-place {
+  display: block;
+  width: 100%;
+  padding: 0.1em 0 0.25em;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--color-text-bright);
+  caret-color: var(--color-gold);
+  background: none;
   border: 0;
-  min-width: 0;
+  border-bottom: 1px solid var(--color-gold);
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere; /* long links must not widen the page */
+  field-sizing: content;
 }
 
-#editor .page-title {
-  margin-bottom: 1.5rem;
+.in-place:focus {
+  outline: none;
 }
 
-#editor h2,
-#editor legend {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: 1.45rem;
+.in-place::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.editor {
+  width: 100%;
+  text-transform: none;
+}
+
+.tagline .editor .in-place {
+  text-transform: uppercase;
+}
+
+.links-row .editor {
+  flex-basis: 100%;
+  font-size: 0.84rem;
+}
+
+.link-box {
+  margin-top: 0.3rem;
+  font: 300 0.84rem/1.6 var(--font-sans);
+}
+
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  align-items: baseline;
+  margin-top: 0.35rem;
+}
+
+/* --- Buttons: plain words, as in the notebook --- */
+
+.edit-button,
+.add {
+  padding: 0.4rem 0;
+  font: 400 0.82rem/1.5 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.edit-button.primary,
+.editor-tools .edit-button:first-child {
   color: var(--color-gold);
 }
 
-#editor h2 {
-  margin: 2.5rem 0 1rem;
+.edit-button:hover:not(:disabled),
+.add:hover {
+  color: var(--color-text-bright);
 }
 
-#editor legend {
-  padding-top: 1.5rem;
-  margin-bottom: 0.8rem;
+.edit-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-#editor label {
+.section > .add {
+  display: block;
+  margin-top: 0.7rem;
+}
+
+.add::before {
+  content: '+ ';
+  content: '+ ' / ''; /* not read aloud */
+  color: var(--color-gold);
+}
+
+html.is-touch .edit-button,
+html.is-touch .add {
+  min-height: 44px;
+}
+
+/* --- Bar along the bottom --- */
+
+.edit-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 1.25rem;
+  padding: 0.5rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-gold);
+}
+
+.status {
+  font-size: 0.82rem;
+  color: var(--color-text);
+}
+
+.status:empty {
+  display: none;
+}
+
+.hint {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.hint a {
+  color: var(--color-gold);
+}
+
+/* --- A piece of writing --- */
+
+article .in-place {
+  border-bottom-color: transparent;
+}
+
+article .in-place:hover,
+article .in-place:focus {
+  border-bottom-color: var(--color-gold);
+}
+
+article input.page-date {
+  width: auto;
+  color: var(--color-text-muted);
+  color-scheme: dark;
+}
+
+[data-theme="light"] article input.page-date {
+  color-scheme: light;
+}
+
+article .writing-description {
+  margin: 0.6rem 0 0.3rem;
+}
+
+article .writing-prose .in-place,
+article .writing-prose .in-place:hover,
+article .writing-prose .in-place:focus {
+  min-height: 50vh;
+  border: 0;
+}
+
+/* --- Sign in --- */
+
+.sign-in {
   display: grid;
-  gap: 0.35rem;
+  gap: 1.1rem;
+  justify-items: start;
+  margin-top: 1.5rem;
+}
+
+.sign-in label {
+  display: grid;
+  width: 100%;
   font-size: 0.8rem;
   font-weight: 400;
   color: var(--color-text-muted);
 }
 
-#editor input,
-#editor textarea {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
+.sign-in input {
+  padding: 0.4rem 0;
   font: 300 1rem/1.6 var(--font-sans);
   color: var(--color-text-bright);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
-  color-scheme: inherit;
-}
-
-#editor input:focus-visible,
-#editor textarea:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 1px;
-}
-
-#editor textarea {
-  resize: vertical;
-  field-sizing: content;
-  min-height: 4.5rem;
-}
-
-#editor textarea.essay {
-  min-height: 24rem;
-  font: 400 1.16rem/1.6 var(--font-serif);
-}
-
-#editor button {
-  min-height: 44px;
-  padding: 0.4rem 1rem;
-  font: 400 0.86rem var(--font-sans);
-  color: var(--color-text);
   background: none;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
-  cursor: pointer;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
 }
 
-#editor button:hover:not(:disabled) {
-  color: var(--color-gold);
-  border-color: var(--color-gold);
+.sign-in input:focus {
+  outline: none;
+  border-bottom-color: var(--color-gold);
 }
 
-#editor button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-#editor button.primary {
-  color: var(--color-bg);
-  background: var(--color-gold);
-  border-color: var(--color-gold);
-}
-
-#editor button.primary:hover:not(:disabled) {
-  color: var(--color-bg);
-  background: var(--color-gold-bright);
-}
-
-#editor .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-/* The publish bar stays in reach on long forms. */
-#editor .publish-bar {
-  position: sticky;
-  bottom: 0;
-  padding: 0.9rem 0;
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
-}
-
-#editor .item {
-  display: grid;
-  gap: 0.7rem;
-  padding-bottom: 1.1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-#editor .choices {
-  display: grid;
-  gap: 0.6rem;
-}
-
-#editor .choices button {
-  text-align: left;
-}
-
-#editor .hint,
-#editor .status {
-  font-size: 0.86rem;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-#editor .hint a {
-  color: var(--color-gold);
-}
-
-#editor .status {
-  flex-basis: 100%;
-  color: var(--color-text-bright);
-}
-
-#editor .status:empty {
-  display: none;
+/* iOS zooms into fields with text under 16px. */
+html.is-touch .in-place,
+html.is-touch .sign-in input {
+  font-size: max(1em, 16px);
 }

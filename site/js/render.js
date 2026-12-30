@@ -344,14 +344,14 @@ function renderProjects(nicholas) {
 
 const RECENT_WRITINGS = 5;
 
-function renderWritings(writings) {
+function renderWritings(writings, limit = RECENT_WRITINGS) {
   const section = el('section', 'section reveal');
   section.appendChild(elText('h2', 'Writings', 'section-title'));
 
   const list = el('ul', 'writings-list');
   list.setAttribute('role', 'list'); // Safari drops it with list-style: none
 
-  writings.slice(0, RECENT_WRITINGS).forEach((writing) => {
+  writings.slice(0, limit).forEach((writing) => {
     const li = document.createElement('li');
 
     const name = el('h3', 'writing-name');
@@ -373,7 +373,7 @@ function renderWritings(writings) {
 
   section.appendChild(list);
 
-  if (writings.length > RECENT_WRITINGS) {
+  if (writings.length > limit) {
     const all = elText('a', 'All writings', 'writings-all');
     all.href = '/writings/';
     section.appendChild(all);

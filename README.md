@@ -77,7 +77,9 @@ Each piece is one Markdown file in `writings/`. The file name becomes the addres
 ---
 title: On attention
 date: 2026-01-31
-description: One optional sentence, shown under the title in lists and link previews.
+description: Optional subtitle, also shown in lists and link previews.
+question: Optional question the essay answers.
+thesis: Optional answer in a few sentences.
 ---
 
 The text starts here.
@@ -92,7 +94,8 @@ The text starts here.
    it rebuilds and commits them, which is how pieces from `/edit/` get their pages.
 
 The homepage lists the five latest pieces and `/writings/` lists all of them. With
-no pieces, neither appears. Quote a title that contains a colon. Footnotes, tables,
+no pieces, neither appears. The question and thesis open the page, above the text.
+Quote a field that contains a colon or starts with a quotation mark. Footnotes, tables,
 code blocks, and quotes work; LaTeX math does not. Put images in `writings/<name>/`
 and reference them by file name, for example `![A diagram](diagram.png)`. Renaming
 a file changes its address and breaks existing links to it.

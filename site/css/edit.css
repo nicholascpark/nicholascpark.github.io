@@ -196,8 +196,8 @@ article input.page-date {
   color-scheme: light;
 }
 
-article .writing-description {
-  margin: 0.6rem 0 0.3rem;
+.editing .opening > div + .opening-label {
+  margin-top: calc(var(--spacing-unit) * 1.25);
 }
 
 article .writing-prose .in-place,

@@ -51,7 +51,23 @@
 {% if writing %}
       <article>
         <h1 class="page-title">{{ title }}</h1>
+{% if writing.description %}
+        <p class="page-subtitle">{{ writing.description }}</p>
+{% endif %}
         <time class="page-date" datetime="{{ writing.date }}">{{ writing.dateLabel }}</time>
+{% if writing.question or writing.thesis %}
+        <div class="opening">
+{% if writing.question %}
+          <h2 class="opening-label">Question</h2>
+          <p class="opening-question">{{ writing.question }}</p>
+{% endif %}
+{% if writing.thesis %}
+          <h2 class="opening-label">Thesis</h2>
+          <p class="opening-thesis">{{ writing.thesis }}</p>
+{% endif %}
+        </div>
+        <div class="section-divider revealed"><svg viewBox="-1 -1 2 2" aria-hidden="true"><polygon points="0,-1 .951,-.309 .588,.809 -.588,.809 -.951,-.309"/></svg></div>
+{% endif %}
         <div class="writing-prose">
 {{ writing.body | safe }}
         </div>

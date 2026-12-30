@@ -447,14 +447,16 @@
 
   /* --- Writings --- */
 
+  const BLANK_WRITING = { title: '', date: '', description: '', question: '', thesis: '', body: '' };
+
   // Reads the simple front matter that README.md describes, one field per line.
   function parseWriting(text) {
     const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-    const data = { title: '', date: '', description: '', body: match ? text.slice(match[0].length).trim() : '' };
+    const data = { ...BLANK_WRITING, body: match ? text.slice(match[0].length).trim() : '' };
     const unreadable = 'This file is written in a way the editor cannot read. Edit it on GitHub instead.';
     const lines = match ? match[1].split(/\r?\n/).filter((line) => line.trim()) : [null];
     lines.forEach((line) => {
-      const [, key, value] = /^(title|date|description):\s*(.*?)\s*$/.exec(line) || [];
+      const [, key, value] = /^(title|date|description|question|thesis):\s*(.*?)\s*$/.exec(line) || [];
       if (!key || /^[|>&*!{[]|^[^"'].*\s#/.test(value)) {
         throw new Error(unreadable);
       }
@@ -466,10 +468,12 @@
     return data;
   }
 
-  function formatWriting({ title, date, description, body }) {
+  function formatWriting({ title, date, body, ...optional }) {
     // A JSON string is also a valid quoted YAML string.
     const lines = ['---', `title: ${JSON.stringify(title)}`, `date: ${date}`];
-    if (description) lines.push(`description: ${JSON.stringify(description)}`);
+    ['description', 'question', 'thesis'].forEach((key) => {
+      if (optional[key]) lines.push(`${key}: ${JSON.stringify(optional[key])}`);
+    });
     return `${lines.join('\n')}\n---\n\n${body.trim()}\n`;
   }
 
@@ -485,12 +489,13 @@
 
   async function openWriting(path) {
     const file = path ? await readFile(path) : { path: NEW_WRITING };
-    const published = path ? parseWriting(file.text) : { title: '', date: today(), description: '', body: '' };
+    const published = path ? parseWriting(file.text) : { ...BLANK_WRITING, date: today() };
     const draft = drafts.get(file.path);
-    const data = draft ? { ...draft.data } : { ...published };
+    const data = draft ? { ...published, ...draft.data } : { ...published };
 
     const publish = button('Publish', () => bar.run('Publishing…', async () => {
-      const result = { ...data, title: data.title.trim(), description: data.description.trim() };
+      const result = { ...data };
+      ['title', 'description', 'question', 'thesis'].forEach((key) => { result[key] = result[key].trim(); });
       if (!result.title || !result.body.trim() || !result.date) throw new Error('Add a title, a date, and some text first.');
       const slug = slugify(result.title);
       if (!path && !slug) throw new Error('The title needs at least one letter from A to Z or a digit.');
@@ -537,12 +542,18 @@
     const date = Object.assign(el('input', 'in-place page-date'), { type: 'date', value: data.date });
     date.setAttribute('aria-label', 'Date');
     date.addEventListener('input', () => { data.date = date.value; update(); });
-    const summary = el('div', 'writing-description');
-    summary.append(box('One-line summary (optional)', 'description', { oneLine: true }));
+    const subtitle = el('div', 'page-subtitle');
+    subtitle.append(box('Subtitle (optional)', 'description', { oneLine: true }));
+    const opening = el('div', 'opening');
+    [['Question', 'question'], ['Thesis', 'thesis']].forEach(([label, key]) => {
+      const text = el('div', `opening-${key}`);
+      text.append(box(`${label} (optional)`, key, { oneLine: true }));
+      opening.append(elText('p', label, 'opening-label'), text);
+    });
     const body = el('div', 'writing-prose');
     body.append(box('Write here', 'body'));
     const article = document.createElement('article');
-    article.append(title, date, summary, address, body, elText('p',
+    article.append(title, subtitle, date, address, opening, createSectionDivider(), body, elText('p',
       'Markdown: *italic*, **bold**, [link](https://…), ## heading, > quote. A blank line starts a new paragraph.', 'hint'));
     const main = document.createElement('main');
     main.append(article);

@@ -9,9 +9,14 @@ Press Edit (or `e`) on a notebook page and sign in with a key. Then click any te
 `+` adds an entry, a thought, a paragraph, a heading, a quote, a formula, or a note. Undo is `⌘Z`.
 
 - A **thought** is only for the owner. Turn it into text when it is ready.
-- An entry is public once it has text. A new concept in RL Academy is public once it has a formula.
-- A change is saved to GitHub at once and is on the site about a minute later. Without a
-  connection it is kept in the browser until it can be saved.
+- An **entry** is only for the owner until Publish is pressed. Later changes wait for "Publish changes".
+  Unpublish takes it off the site; the public repository's history still has it.
+- Only the title, the subtitle and the text are published. The question, the thesis and thoughts are
+  always private, and marked so on the page.
+- **RL Academy** has no Publish: a change to a public concept is on the site about a minute later.
+  A new concept is public once it has a formula.
+- Every change is saved to GitHub at once. Without a connection it is kept in the browser until
+  it can be saved.
 
 ## The key
 
@@ -22,10 +27,10 @@ Settings → Developer settings.
 
 ## Where the text is
 
-`content/` holds what is public: one Markdown file per entry, and the order of the entries in
-`writings.yaml` and `rl-projects.yaml`. RL Academy keeps its map, concepts, equations, examples and
-symbols in `content/rl-academy/`. A file with anything unfinished in it is kept whole in the private
-repository, under the same name, and its public version here leaves that out (`src/private.mjs`).
+`content/` holds what is public: one Markdown file per published entry, and their order in
+`writings.yaml` and `rl-projects.yaml`. The private repository holds every entry as it is being
+written. RL Academy is in `content/rl-academy/`; only its thoughts and unfinished concepts are in the
+private repository (`src/private.mjs`).
 
 In an entry, a quote that starts with `[!NOTE]` stands in the margin, and one that starts with
 `[!THOUGHT]` is a thought.

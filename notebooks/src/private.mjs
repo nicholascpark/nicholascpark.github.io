@@ -1,24 +1,16 @@
 // What of the files is for everyone, and what is only for me.
-// The public repository gets the first. A file with anything more is kept whole in the private one.
-import { parse } from 'yaml';
+// Entries: the private repository has every entry as I am writing it, the public one has what I published of it.
+// RL Academy: the public repository has the files. One with anything unfinished is also kept whole in the private one.
+import { parse, stringify } from 'yaml';
 import { splitFile } from './lib/content.mjs';
-import { openYaml, isYaml } from './lib/yaml.mjs';
-import { parseBody, blocks, blockKind, publicBody } from './entries/markdown.mjs';
+import { openYaml } from './lib/yaml.mjs';
 import { parseBody as parseConcept, steps } from './academy/markdown.mjs';
 import { citations } from './academy/graph.mjs';
 import { MAP, THOUGHTS } from './academy/content.mjs';
+import { PUBLISHED, toPublish } from './entries/published.mjs';
 
-const isEntry = (file) => file.endsWith('.md');
-const isList = (file) => isYaml(file) && !file.includes('/') && file !== 'site.yaml';
+const ACADEMY = 'rl-academy';
 const inList = (source) => (parse(source ?? '') ?? []).map(String);
-
-/** An entry without my thoughts, or null when nothing is left to read. */
-function publicEntry(source) {
-  const { head, body } = splitFile(source);
-  if (!blocks(parseBody(body)).some((n) => blockKind(n) === 'thought')) return body.trim() ? source : null;
-  const text = publicBody(body);
-  return text.trim() ? `${head}\n${text}\n` : null;
-}
 
 /** Take the entries of a list for which `gone` holds out of it. */
 function without(file, source, gone) {
@@ -31,20 +23,7 @@ function without(file, source, gone) {
   return { doc, close, text: close() };
 }
 
-/** The public text of every file. full: Map of file to text. */
-export function publicFiles(full) {
-  const out = new Map();
-  for (const [file, text] of full) if (isEntry(file)) { const t = publicEntry(text); if (t !== null) out.set(file, t); }
-  for (const [file, text] of full) {
-    if (isEntry(file) || file === THOUGHTS) continue;
-    if (isList(file)) out.set(file, without(file, text, (n) => !out.has(`${file.slice(0, -5)}/${n.value ?? n}.md`)).text);
-    else if (file === MAP) out.set(file, publicMap(full, text));
-    else out.set(file, text);
-  }
-  return out;
-}
-
-function publicMap(full, source) {
+export function publicMap(full, source) {
   // A concept that a published derivation cites is not hidden.
   const used = new Set();
   for (const [file, text] of full) {
@@ -68,47 +47,52 @@ export const sameText = (file, a, b) => a !== undefined && b !== undefined && a 
   && (a === b || (/\.mdx?$/.test(file) && undated(a) === undated(b)));
 const undated = (text) => text.replace(/^updated: .*$/m, '');
 
-/** Put the two together again. When the public file was changed somewhere else, my thoughts are added to that version. */
-export function mergeFiles(pub, priv) {
-  const full = new Map(pub);
-  for (const [file, text] of priv) {
-    if (!pub.has(file) || sameText(file, publicEntryOf(file, text), pub.get(file))) full.set(file, text);
-    else if (isEntry(file)) full.set(file, addThoughts(pub.get(file), text));
+/** Both repositories as one set of files. */
+export const combine = (collection, pub, priv) => (collection === ACADEMY ? combineAcademy(pub, priv) : combineEntries(`${collection}.yaml`, pub, priv));
+
+/** The files of each repository. pub: what is in the public one now. */
+export function split(collection, full, pub) {
+  const { open, hidden } = collection === ACADEMY ? splitAcademy(full) : splitEntries(`${collection}.yaml`, full, pub);
+  // A new date alone is no reason to publish: it would show that I am working on something.
+  if (collection === ACADEMY) for (const [file, text] of open) if (sameText(file, text, pub.get(file))) open.set(file, pub.get(file));
+  return { open, hidden };
+}
+
+/* Entries */
+function combineEntries(list, pub, priv) {
+  const full = new Map(priv);
+  for (const [file, text] of pub) {
+    if (file === list) continue;
+    full.set(PUBLISHED + file, text);
+    if (!full.has(file)) full.set(file, text);
   }
-  for (const [file, text] of priv) if (isList(file) && pub.has(file)) full.set(file, mergeList(file, pub.get(file), text, (slug) => full.has(`${file.slice(0, -5)}/${slug}.md`)));
-  if (priv.has(MAP) && pub.has(MAP)) {
-    full.set(MAP, priv.get(MAP));
-    if (publicMap(full, priv.get(MAP)) !== pub.get(MAP)) full.set(MAP, mergeMap(pub.get(MAP), priv.get(MAP)));
-  }
+  const order = inList(priv.get(list) ?? pub.get(list));
+  const more = inList(pub.get(list)).filter((s) => !order.includes(s));
+  full.set(list, more.length || !priv.has(list) ? stringify([...more, ...order]) : priv.get(list));
   return full;
 }
-const publicEntryOf = (file, text) => (isEntry(file) ? publicEntry(text) : null);
 
-function addThoughts(pub, priv) {
-  const { head, body } = splitFile(pub);
-  const texts = (source) => { const b = splitFile(source).body; return blocks(parseBody(b)).map((n) => ({ kind: blockKind(n), text: b.slice(n.position.start.offset, n.position.end.offset) })); };
-  const out = texts(`${head}${body}`).map((b) => b.text);
-  let after = null;
-  for (const b of texts(priv)) {
-    if (b.kind === 'thought') {
-      const at = after === null ? 0 : out.indexOf(after) + 1 || out.length;
-      out.splice(at, 0, b.text);
-    }
-    after = b.text;
-  }
-  return `${head}\n${out.join('\n\n')}\n`;
+function splitEntries(list, full, pub) {
+  const open = new Map(); const hidden = new Map();
+  for (const [file, text] of full) if (file.startsWith(PUBLISHED)) open.set(file.slice(PUBLISHED.length), text); else hidden.set(file, text);
+  const order = inList(full.get(list)).filter((slug) => open.has(`${list.slice(0, -5)}/${slug}.md`));
+  const now = pub.get(list);
+  open.set(list, now !== undefined && String(inList(now)) === String(order) ? now : stringify(order));
+  return { open, hidden };
 }
 
-function mergeList(file, pub, priv, exists) {
-  const known = inList(pub);
-  const mine = inList(priv);
-  const same = mine.filter((s) => known.includes(s));
-  if (same.length === known.length && same.every((s, i) => s === known[i]) && mine.every((s) => known.includes(s) || exists(s))) return priv;
-  const { doc, close } = openYaml(file, pub);
-  if (!doc.contents?.items) doc.contents = doc.createNode([]);
-  mine.forEach((slug, i) => { if (!known.includes(slug) && exists(slug)) doc.contents.items.splice(Math.min(i, doc.contents.items.length), 0, doc.createNode(slug)); });
-  doc.contents.flow = false;
-  return close();
+/* RL Academy */
+function splitAcademy(full) {
+  const open = new Map(full);
+  open.delete(THOUGHTS);
+  if (open.has(MAP)) open.set(MAP, publicMap(full, full.get(MAP)));
+  return { open, hidden: new Map([...full].filter(([file, text]) => open.get(file) !== text)) };
+}
+
+function combineAcademy(pub, priv) {
+  const full = new Map([...pub, ...[...priv].filter(([file]) => file === THOUGHTS || file === MAP)]);
+  if (priv.has(MAP) && pub.has(MAP) && publicMap(full, priv.get(MAP)) !== pub.get(MAP)) full.set(MAP, mergeMap(pub.get(MAP), priv.get(MAP)));
+  return full;
 }
 
 function mergeMap(pub, priv) {
@@ -126,4 +110,11 @@ function mergeMap(pub, priv) {
     for (const f of from) if (twin && twin.get('from')?.items) twin.get('from').items.push(doc.createNode(f));
   }
   return close();
+}
+
+/** For the build: whatever was put in the public repository by mistake is still not shown. */
+export function onlyPublic(files) {
+  const out = new Map([...files].filter(([file]) => file !== THOUGHTS && !file.startsWith(PUBLISHED)));
+  if (out.has(MAP)) out.set(MAP, publicMap(files, files.get(MAP)));
+  return new Map([...out].map(([file, text]) => [file, file.endsWith('.md') ? toPublish(text) : text]));
 }

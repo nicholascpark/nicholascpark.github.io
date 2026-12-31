@@ -36,6 +36,13 @@ controls:
   entry: entry
   notWritten: no derivation yet
   onlyMe: only you
+  notPublic: not public yet
+  isPublic: public
+  changed: public, newer changes are not
+  always: Always private
+  publish: Publish
+  publishChanges: Publish changes
+  unpublish: Unpublish
   thought: Thought
   text: Text
   whose: Words by

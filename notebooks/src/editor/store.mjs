@@ -1,7 +1,7 @@
 // The files of one notebook while they are edited. What is typed is on the page at once and goes to GitHub
 // a moment later: first everything that is only for me to the private repository, then the rest to the public one.
 import { parse, stringify } from 'yaml';
-import { publicFiles, mergeFiles, sameText } from '../private.mjs';
+import { combine, split } from '../private.mjs';
 
 const sameMap = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
 
@@ -28,7 +28,7 @@ export async function openStore({ collection, open, hidden, texts = {}, keep, ch
   const [first, second] = await Promise.all([load(open), load(hidden)]);
   let pub = first; // what is in the public repository
   let priv = second; // what is in the private one
-  let agreed = mergeFiles(pub.files, priv.files); // the two together, as last seen on GitHub
+  let agreed = combine(collection, pub.files, priv.files); // the two together, as last seen on GitHub
   let full = new Map(agreed); // the same with my changes
   let conflict = []; // files changed here and on another device: { file, theirs }
   let trouble = null;
@@ -53,10 +53,7 @@ export async function openStore({ collection, open, hidden, texts = {}, keep, ch
 
   /** What each repository should hold, and what has to change for that. */
   function plan() {
-    const target = publicFiles(full);
-    // A new date alone is no reason to publish: it would show that I am working on something.
-    for (const [file, text] of target) if (text !== pub.files.get(file) && sameText(file, text, pub.files.get(file))) target.set(file, pub.files.get(file));
-    const secret = new Map([...full].filter(([file, text]) => target.get(file) !== text && !sameText(file, text, target.get(file))));
+    const { open: target, hidden: secret } = split(collection, full, pub.files);
     const diff = (from, to) => Object.fromEntries([...new Set([...from.keys(), ...to.keys()])].filter((f) => from.get(f) !== to.get(f)).map((f) => [f, to.get(f) ?? null]));
     return { target, toOpen: diff(pub.files, target), toHidden: diff(priv.files, secret) };
   }
@@ -66,7 +63,7 @@ export async function openStore({ collection, open, hidden, texts = {}, keep, ch
     if (a === pub && b === priv) return false;
     const mine = changes();
     const before = agreed;
-    pub = a; priv = b; agreed = mergeFiles(pub.files, priv.files);
+    pub = a; priv = b; agreed = combine(collection, pub.files, priv.files);
     join(mine);
     note();
     return !sameMap(before, agreed);

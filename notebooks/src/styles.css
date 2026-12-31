@@ -286,6 +286,16 @@ html.editing { scroll-padding-bottom: 6rem; }
 /* What I am still working out: only I see it */
 .thoughts li, .editor.thought textarea, .prose .thought blockquote, .new.thought textarea { color: var(--me); }
 .node.private .name { color: var(--me); }
+/* A line down the side: this part is never published */
+.entry .private { color: var(--me); border-left: 2px solid var(--accent); padding-left: 1rem; }
+.entry .private .label { color: var(--me); }
+.entry .always { margin: 0 0 0.3rem; }
+.status { margin-bottom: 1.5rem; }
+.status .standing { color: var(--ink); }
+.standing, [data-act] { margin-right: 1.1rem; }
+[data-act='publish'] { color: var(--ink); text-decoration: underline var(--accent); text-underline-offset: 0.3em; }
+/* In an entry this colour says that others do not see it, so a note in the margin is quiet instead. */
+.entry .margin .by-me { color: var(--quiet); }
 
 /* Wide: my words stand in the margin, beside the step */
 @media (min-width: 1180px) {

@@ -215,8 +215,8 @@ export const slugs = () => [...map().filter((m) => !m.private).map((m) => m.id),
 export const title = ({ slug }) => slug && graph().by[slug]?.name;
 export { conceptFile };
 
-export function searchIndex({ edit } = {}) {
-  const { nodes, relations: joins } = graph(map().filter((m) => edit || !m.private));
+export function searchIndex({ mine } = {}) {
+  const { nodes, relations: joins } = graph(map().filter((m) => mine || !m.private));
   const symbols = allSymbols();
   // A symbol leads to the first concept, in the order of the map, whose derivation uses it.
   const home = {};
@@ -233,7 +233,7 @@ export function searchIndex({ edit } = {}) {
       ...(n.page?.words ?? []).map((w) => w.text),
       ...(n.page?.beliefs ?? []).flatMap((b) => [b.was, b.now]),
       ...n.questions.map((q) => q.text),
-      ...(edit ? thoughts()[n.id] ?? [] : []),
+      ...(mine ? thoughts()[n.id] ?? [] : []),
     ].map((text) => ({ type: 'text', to: `${n.id}/`, name: text, where: n.name, find: text }))),
   ];
 }

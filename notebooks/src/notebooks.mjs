@@ -15,7 +15,7 @@ export const renderMain = (page, options) => NOTEBOOKS[page.collection].render(p
 export const mainClass = (page) => NOTEBOOKS[page.collection].mainClass(page);
 /** The addresses of the pages others can read, without the list itself. */
 export const slugs = (collection) => NOTEBOOKS[collection].slugs(collection);
-export const searchIndex = (collection, edit) => NOTEBOOKS[collection].searchIndex({ collection, edit });
+export const searchIndex = (collection, mine) => NOTEBOOKS[collection].searchIndex({ collection, mine });
 
 export const pageTitle = (page) => {
   const name = site().collections[page.collection];

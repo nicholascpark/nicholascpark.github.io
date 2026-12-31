@@ -527,6 +527,18 @@ button:focus-visible {
   text-wrap: balance;
 }
 
+.page-link {
+  margin-top: 0.3rem;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.page-link a {
+  color: var(--color-gold);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
 /* The question and thesis an essay opens with, above the divider. */
 .opening {
   margin-top: calc(var(--spacing-unit) * 1.75);
@@ -551,7 +563,7 @@ button:focus-visible {
   text-wrap: balance;
 }
 
-.opening-question + .opening-label {
+.opening p + .opening-label {
   margin-top: calc(var(--spacing-unit) * 1.25);
 }
 

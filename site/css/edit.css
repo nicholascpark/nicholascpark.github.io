@@ -1,5 +1,5 @@
-/* The private editor at /edit/. The page itself keeps the styles of style.css;
-   editing works as in the RL Academy notebook: click text, change it in place. */
+/* The private editor at /edit/. Pages keep the styles of style.css, and text
+   changes in place, as in the RL Academy notebook. */
 
 .editing #root {
   padding-bottom: 8rem;
@@ -12,31 +12,6 @@
   opacity: 1;
   transform: none;
   transition: none;
-}
-
-/* --- Text that can be edited --- */
-
-.editing [data-edit] {
-  cursor: text;
-}
-
-.editing [data-edit]:not(:has(.editor)):hover {
-  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
-}
-
-.editing [data-edit]:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 3px;
-}
-
-.editing [data-edit]:empty::before {
-  content: attr(data-empty);
-  color: var(--color-text-muted);
-}
-
-/* The arrow promises a visit; here a click edits. */
-.editing .project-name a::after {
-  display: none;
 }
 
 /* --- Text being edited --- */
@@ -67,25 +42,6 @@
 .in-place::placeholder {
   color: var(--color-text-muted);
   opacity: 1;
-}
-
-.editor {
-  width: 100%;
-  text-transform: none;
-}
-
-.tagline .editor .in-place {
-  text-transform: uppercase;
-}
-
-.links-row .editor {
-  flex-basis: 100%;
-  font-size: 0.84rem;
-}
-
-.link-box {
-  margin-top: 0.3rem;
-  font: 300 0.84rem/1.6 var(--font-sans);
 }
 
 .editor-tools {

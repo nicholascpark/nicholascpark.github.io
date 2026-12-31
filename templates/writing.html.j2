@@ -1,7 +1,7 @@
 {# One page for both an essay (writing is set) and the archive (writings is set). #}
-{% set title = writing.title if writing else "Writings" %}
-{% set summary = writing.summary if writing else "Essays and thoughts by " ~ name ~ "." %}
-{% set url = base_url ~ (writing.url if writing else "/writings/") %}
+{% set title = writing.title if writing else collection %}
+{% set summary = writing.summary if writing else about ~ " by " ~ name ~ "." %}
+{% set url = base_url ~ (writing.url if writing else "/" ~ folder ~ "/") %}
 {% set fonts = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" %}
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -43,7 +43,7 @@
         <a href="/">{{ name }}</a>
 {% if writing %}
         <span class="separator" aria-hidden="true">&middot;</span>
-        <a href="/writings/">Writings</a>
+        <a href="/{{ folder }}/">{{ collection }}</a>
 {% endif %}
       </nav>
     </header>
@@ -55,7 +55,10 @@
         <p class="page-subtitle">{{ writing.description }}</p>
 {% endif %}
         <time class="page-date" datetime="{{ writing.date }}">{{ writing.dateLabel }}</time>
-{% if writing.question or writing.thesis %}
+{% if writing.link %}
+        <p class="page-link"><a href="{{ writing.link }}" target="_blank" rel="noopener noreferrer">{{ writing.link | replace("https://", "") | replace("http://", "") }}</a></p>
+{% endif %}
+{% if writing.question or writing.thesis or writing.result %}
         <div class="opening">
 {% if writing.question %}
           <h2 class="opening-label">Question</h2>
@@ -64,6 +67,10 @@
 {% if writing.thesis %}
           <h2 class="opening-label">Thesis</h2>
           <p class="opening-thesis">{{ writing.thesis }}</p>
+{% endif %}
+{% if writing.result %}
+          <h2 class="opening-label">Result</h2>
+          <p class="opening-thesis">{{ writing.result }}</p>
 {% endif %}
         </div>
         <div class="section-divider revealed"><svg viewBox="-1 -1 2 2" aria-hidden="true"><polygon points="0,-1 .951,-.309 .588,.809 -.588,.809 -.951,-.309"/></svg></div>

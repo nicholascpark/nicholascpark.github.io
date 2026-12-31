@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the public essay pages: writings/<slug>.md → writings/<slug>/index.html.
+"""Build the public pages of each collection: <folder>/<slug>.md → <folder>/<slug>/index.html.
 
-Also writes the archive page and writings/index.json, which the homepage lists.
-Everything in writings/ is public. Keep drafts in the ignored outputs/ folder.
+Also writes each folder's archive page and index.json, which the homepage lists.
+Everything in these folders is public. Keep drafts in the ignored outputs/ folder.
 """
 
 import argparse
@@ -20,11 +20,16 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-TEXT_FIELDS = ("title", "description", "question", "thesis")
-FIELDS = {"date", *TEXT_FIELDS}
+TEXT_FIELDS = ("title", "description", "question", "thesis", "result")
+FIELDS = {"date", "link", *TEXT_FIELDS}
+# Folder → page title and description. site/js/render.js holds the same titles.
+COLLECTIONS = {
+    "writings": ("Writings", "Essays and thoughts"),
+    "rl-projects": ("RL Environments & Projects", "Reinforcement learning environments and projects"),
+}
 
 
-def parse_writing(slug, text):
+def parse_writing(slug, text, folder="writings"):
     """Read one Markdown source, rejecting mistakes that would publish badly."""
     if not SLUG.fullmatch(slug):
         raise ValueError(f"{slug}.md: name the file with lowercase letters, digits and hyphens")
@@ -39,6 +44,9 @@ def parse_writing(slug, text):
     date = meta.get("date")
     if type(date) is not datetime.date:
         raise ValueError(f"{slug}.md: date must look like 2026-01-31")
+    link = str(meta.get("link") or "").strip()
+    if link and not re.fullmatch(r"https?://\S+", link):
+        raise ValueError(f"{slug}.md: link must start with https://")
     body = markdown.markdown(
         text[match.end():], extensions=["extra", "sane_lists", "smarty"], output_format="html"
     )
@@ -48,7 +56,8 @@ def parse_writing(slug, text):
     return {
         **texts,
         "slug": slug,
-        "url": f"/writings/{slug}/",
+        "url": f"/{folder}/{slug}/",
+        "link": link,
         "date": date.isoformat(),
         "dateLabel": f"{date:%B} {date.day}, {date.year}",
         "summary": texts["description"] or first_words(body),
@@ -73,16 +82,6 @@ def first_words(body, limit=160):
 
 def render_all(root=ROOT):
     """Return every generated file as {path relative to root: text}."""
-    writings = [parse_writing(p.stem, p.read_text(encoding="utf-8"))
-                for p in sorted((root / "writings").glob("*.md"))]
-    writings.sort(key=lambda w: w["date"], reverse=True)
-
-    public = ("url", "title", "date", "dateLabel", "description")
-    listing = [{key: w[key] for key in public} for w in writings]
-    files = {"writings/index.json": json.dumps(listing, ensure_ascii=False, indent=2) + "\n"}
-    if not writings:
-        return files
-
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(root / "templates"), autoescape=True,
         trim_blocks=True, lstrip_blocks=True, keep_trailing_newline=True,
@@ -97,15 +96,28 @@ def render_all(root=ROOT):
         "css": "/" + re.search(r"site/css/style\.css[^\"]*", homepage).group(),
         "js": "/" + re.search(r"site/js/render\.js[^\"]*", homepage).group(),
     }
-    files["writings/index.html"] = template.render(shared, writing=None, writings=writings)
-    for writing in writings:
-        files[f"writings/{writing['slug']}/index.html"] = template.render(shared, writing=writing)
+    files = {}
+    for folder, (title, about) in COLLECTIONS.items():
+        pieces = [parse_writing(p.stem, p.read_text(encoding="utf-8"), folder)
+                  for p in sorted((root / folder).glob("*.md"))]
+        pieces.sort(key=lambda piece: piece["date"], reverse=True)
+
+        public = ("url", "title", "date", "dateLabel", "description")
+        listing = [{key: piece[key] for key in public} for piece in pieces]
+        files[f"{folder}/index.json"] = json.dumps(listing, ensure_ascii=False, indent=2) + "\n"
+        if not pieces:
+            continue
+        page = {**shared, "folder": folder, "collection": title, "about": about}
+        files[f"{folder}/index.html"] = template.render(page, writing=None, writings=pieces)
+        for piece in pieces:
+            files[f"{folder}/{piece['slug']}/index.html"] = template.render(page, writing=piece)
     return files
 
 
 def stale_pages(files, root=ROOT):
     """Built pages whose Markdown source was renamed or removed."""
-    built = [root / "writings/index.html", *(root / "writings").glob("*/index.html")]
+    built = [path for folder in COLLECTIONS
+             for path in (root / folder / "index.html", *(root / folder).glob("*/index.html"))]
     return [p for p in built if p.is_file() and p.relative_to(root).as_posix() not in files]
 
 
@@ -116,7 +128,7 @@ def main():
     try:
         files = render_all()
     except (ValueError, yaml.YAMLError) as error:
-        print(f"Writings were not built: {error}", file=sys.stderr)
+        print(f"Pages were not built: {error}", file=sys.stderr)
         return 1
 
     changed = [name for name, text in files.items()
@@ -135,10 +147,10 @@ def main():
     for path in stale:
         path.unlink()
         print(f"Removed {path.relative_to(ROOT)}")
-        if path.parent.name != "writings" and not any(path.parent.iterdir()):
+        if path.parent.name not in COLLECTIONS and not any(path.parent.iterdir()):
             path.parent.rmdir()
     if not changed and not stale:
-        print("Writings are up to date.")
+        print("Pages are up to date.")
     return 0
 
 

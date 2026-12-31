@@ -23,7 +23,7 @@ class BuildWritingsTests(unittest.TestCase):
         return root
 
     def test_no_writings_leaves_only_an_empty_list(self):
-        self.assertEqual(render_all(self.make_site()), {"writings/index.json": "[]\n"})
+        self.assertEqual(render_all(self.make_site()), {"writings/index.json": "[]\n", "rl-projects/index.json": "[]\n"})
 
     def test_pages_are_listed_newest_first_and_titles_are_escaped(self):
         files = render_all(self.make_site(
@@ -51,11 +51,22 @@ class BuildWritingsTests(unittest.TestCase):
         page = render_all(self.make_site(a=source('\'"x < 1" - Why\'')))["writings/a/index.html"]
         self.assertIn("“x &lt; 1” – Why</h1>", page)
 
+    def test_projects_have_their_own_pages_link_and_result(self):
+        root = self.make_site()
+        (root / "rl-projects").mkdir()
+        (root / "rl-projects/demo.md").write_text(source(extra="link: https://example.com/x\nresult: It learned.\n"))
+        files = render_all(root)
+        page = files["rl-projects/demo/index.html"]
+        self.assertIn('<a href="/rl-projects/">RL Environments &amp; Projects</a>', page)
+        self.assertIn('href="https://example.com/x"', page)
+        self.assertIn("It learned.", page)
+        self.assertEqual(files["writings/index.json"], "[]\n")
+
     def test_mistakes_are_rejected(self):
         for slug, text in {
             "Bad Name": source(), "no-front-matter": "Text.", "no-title": source(title=""),
             "bad-date": source(date="January"), "typo": source(extra="descripton: x\n"),
-            "empty": source(body=""),
+            "empty": source(body=""), "bad-link": source(extra="link: javascript:alert(1)\n"),
         }.items():
             with self.subTest(slug), self.assertRaises(ValueError):
                 parse_writing(slug, text)

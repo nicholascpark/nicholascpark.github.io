@@ -1,5 +1,5 @@
 /**
- * Site renderer: reads the explicitly public site/profile.json and writings/index.json.
+ * Site renderer: reads the explicitly public site/profile.json and the lists in COLLECTIONS.
  * Essay pages arrive already rendered and only take the theme toggle from here.
  * Private resume sources and generated drafts are never fetched by the browser.
  */
@@ -114,9 +114,10 @@ document.documentElement.classList.add('is-loading');
   root.innerHTML = root.querySelector('noscript').textContent;
 
   try {
-    const [nicholas, writings] = await Promise.all([
+    const [nicholas, projects, writings] = await Promise.all([
       fetchJson('site/profile.json'),
-      // The rest of the page stands without the list.
+      // The rest of the page stands without these lists.
+      fetchJson('rl-projects/index.json').catch(() => []),
       fetchJson('writings/index.json').catch(() => []),
     ]);
     const siteContent = nicholas;
@@ -128,9 +129,8 @@ document.documentElement.classList.add('is-loading');
       createSectionDivider(), renderAbout(siteContent),
       createSectionDivider(), renderProjects(nicholas)
     );
-    if (writings.length > 0) {
-      main.append(createSectionDivider(), renderWritings(writings));
-    }
+    if (projects.length > 0) main.append(createSectionDivider(), renderPieces('rl-projects', projects));
+    if (writings.length > 0) main.append(createSectionDivider(), renderPieces('writings', writings));
     main.append(createSectionDivider(), renderInterests(nicholas));
     root.replaceChildren(renderHeader(nicholas), main, renderFooter(nicholas));
 
@@ -342,30 +342,35 @@ function renderProjects(nicholas) {
   return section;
 }
 
-const RECENT_WRITINGS = 5;
+// Folder → title. scripts/build_writings.py holds the same titles.
+const COLLECTIONS = {
+  'rl-projects': 'RL Environments & Projects',
+  writings: 'Writings',
+};
+const RECENT_PIECES = 5;
 
-function renderWritings(writings, limit = RECENT_WRITINGS) {
+function renderPieces(folder, pieces, limit = RECENT_PIECES) {
   const section = el('section', 'section reveal');
-  section.appendChild(elText('h2', 'Writings', 'section-title'));
+  section.appendChild(elText('h2', COLLECTIONS[folder], 'section-title'));
 
   const list = el('ul', 'writings-list');
   list.setAttribute('role', 'list'); // Safari drops it with list-style: none
 
-  writings.slice(0, limit).forEach((writing) => {
+  pieces.slice(0, limit).forEach((piece) => {
     const li = document.createElement('li');
 
     const name = el('h3', 'writing-name');
-    const a = elText('a', writing.title);
-    a.href = writing.url;
+    const a = elText('a', piece.title);
+    a.href = piece.url;
     name.appendChild(a);
     li.appendChild(name);
 
-    const date = elText('time', writing.dateLabel, 'writing-date');
-    date.dateTime = writing.date;
+    const date = elText('time', piece.dateLabel, 'writing-date');
+    date.dateTime = piece.date;
     li.appendChild(date);
 
-    if (writing.description) {
-      li.appendChild(elText('p', keepHyphens(writing.description), 'writing-description'));
+    if (piece.description) {
+      li.appendChild(elText('p', keepHyphens(piece.description), 'writing-description'));
     }
 
     list.appendChild(li);
@@ -373,9 +378,9 @@ function renderWritings(writings, limit = RECENT_WRITINGS) {
 
   section.appendChild(list);
 
-  if (writings.length > limit) {
-    const all = elText('a', 'All writings', 'writings-all');
-    all.href = '/writings/';
+  if (pieces.length > limit) {
+    const all = elText('a', 'See all', 'writings-all');
+    all.href = `/${folder}/`;
     section.appendChild(all);
   }
   return section;

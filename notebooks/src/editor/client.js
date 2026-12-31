@@ -105,9 +105,17 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     } catch (e) { notice(e.message); }
   }
 
+  /** Publish an entry as it is now, or take it back. */
+  async function publish(action, file) {
+    if (open && !(await open.finish())) return;
+    try { await call(action, { file }); } catch (e) { notice(e.message); return; }
+    refresh();
+    saved(labels.saved);
+  }
+
   /**
    * The editor itself: a text field in the place of the text.
-   * voice: { current, names } whose words these are. turns: a thought can become text, and text a thought.
+   * voice: { current, names } whose words these are. turns: { current, text }: a thought can become text, and text a thought.
    */
   function mount(host, { kind, value, voice, turns, draft, onSave, onRemove, onMove, onOpen, onClose, onNext }) {
     const before = [...host.childNodes];
@@ -374,6 +382,8 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-edit-toggle]')) { setEditing(!editing()); return; }
     if (e.target.closest('[data-undo]')) { undo(); return; }
+    const act = e.target.closest('[data-act]');
+    if (act) { publish(act.dataset.act, act.dataset.of); return; }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (editing() && moved) { moved = false; e.preventDefault(); return; }
     if (e.target.closest('.editor')) return;

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { useStore } from '../src/lib/content.mjs';
 import { NOTEBOOKS, slugs, searchIndex } from '../src/notebooks.mjs';
-import { publicFiles } from '../src/private.mjs';
+import { onlyPublic } from '../src/private.mjs';
 import { notebookPage, missingPage } from '../src/page.mjs';
 import { folderStore } from './folder.mjs';
 import { bundle, top } from './bundle.mjs';
@@ -18,7 +18,7 @@ const COPY = ['index.html', 'favicon.ico', 'site', 'edit'];
 
 const folder = folderStore();
 // Nothing that is only for me belongs in this repository. If it is there by mistake, it is still not shown.
-const files = publicFiles(new Map(folder.files().map((f) => [f, folder.get(f)])));
+const files = onlyPublic(new Map(folder.files().map((f) => [f, folder.get(f)])));
 useStore({ get: (f) => files.get(f), files: () => [...files.keys()] });
 
 fs.mkdirSync(out, { recursive: true });

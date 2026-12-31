@@ -5,8 +5,9 @@ import { repository } from '../src/editor/github.mjs';
 import { createActions } from '../src/editor/actions.mjs';
 import { NOTEBOOKS } from '../src/notebooks.mjs';
 import { useStore } from '../src/lib/content.mjs';
-import { publicFiles, mergeFiles } from '../src/private.mjs';
+import { combine, split, onlyPublic } from '../src/private.mjs';
 import { newConcept } from '../src/academy/files.mjs';
+import { state } from '../src/entries/published.mjs';
 import { fakeGitHub } from './github.mjs';
 
 const OPEN = 'me/site'; const HIDDEN = 'me/hidden'; const C = 'notebooks/content/';
@@ -24,7 +25,7 @@ async function open(github, { collection = 'writings', keep = box(), key = 'good
 }
 const published = (github) => Object.fromEntries(Object.entries(github.files(OPEN)).filter(([f]) => f.startsWith(C)).map(([f, t]) => [f.slice(C.length), t]));
 
-test('thoughts go to the private repository only, text to the public one', async () => {
+test('nothing of an entry is public before it is published, and then only what is meant to be', async () => {
   const github = fakeGitHub({ [OPEN]: start, [HIDDEN]: null });
   const { store, actions } = await open(github);
   const { slug } = actions.add({ list: 'writings', value: 'Secret title' });
@@ -37,32 +38,51 @@ test('thoughts go to the private repository only, text to the public one', async
   assert.match(github.files(HIDDEN)[file], /half idea/);
   assert.match(github.files(HIDDEN)['writings.yaml'], /secret-title/);
 
-  // Text beside it: the entry is public now, the thought is not.
+  // Thoughts alone cannot be published. Text can, but writing it does not publish it.
+  assert.throws(() => actions.publish({ file }), /no text to publish/);
   actions.insert({ file, block: 1, kind: 'md', value: 'Finished words.' });
+  actions.save({ file, path: 'question', kind: 'md', value: 'My own question?' });
+  actions.save({ file, path: 'thesis', kind: 'md', value: 'My own thesis.' });
+  await store.sync();
+  assert.deepEqual(github.files(OPEN), start);
+  actions.publish({ file });
   await store.sync();
   assert.match(published(github)[file], /Finished words/);
-  assert.doesNotMatch(JSON.stringify(published(github)), /half idea|THOUGHT/);
+  assert.doesNotMatch(JSON.stringify(published(github)), /half idea|THOUGHT|own (thesis|question)|question:|thesis:/);
   assert.match(github.files(HIDDEN)[file], /half idea[\s\S]*Finished words/);
   assert.deepEqual(github.messages(OPEN).slice(1), [`Edit ${file.slice(0, -3)}`]);
   assert.equal(github.files(OPEN)['index.html'], 'home');
 
-  // Another thought changes nothing for others.
+  // Newer changes wait until they are published too.
+  assert.equal(state(file), 'public');
   actions.insert({ file, block: 0, kind: 'thought', value: 'one more' });
+  assert.equal(state(file), 'public');
+  actions.save({ file, block: 2, value: 'Better words.' });
+  assert.equal(state(file), 'changed');
   await store.sync();
   assert.equal(github.messages(OPEN).length, 2);
+  assert.match(github.files(HIDDEN)[file], /Better words/);
+  actions.publish({ file });
+  assert.equal(state(file), 'public');
+  await store.sync();
+  assert.match(published(github)[file], /Better words/);
 
   // On another device everything is there again.
   const other = await open(github);
   assert.equal(other.store.get(file), store.get(file));
 
-  // Without thoughts nothing is left in the private repository.
-  for (const block of [0, 0]) other.actions.save({ file, block, value: '', kind: 'thought' });
+  // Taken back, it is private again. Undo publishes it again.
+  other.actions.unpublish({ file });
   await other.store.sync();
-  assert.deepEqual(Object.keys(github.files(HIDDEN)), ['README.md']);
-  assert.match(published(github)[file], /Finished words/);
+  assert.deepEqual(published(github), { 'writings.yaml': '[]\n', 'rl-projects.yaml': '[]\n' });
+  assert.match(github.files(HIDDEN)[file], /Better words/);
+  other.actions.undo();
+  await other.store.sync();
+  assert.match(published(github)[file], /Better words/);
   await other.actions.remove({ file });
   await other.store.sync();
   assert.deepEqual(published(github), { 'writings.yaml': '[]\n', 'rl-projects.yaml': '[]\n' });
+  assert.equal(github.files(HIDDEN)[file], undefined);
 });
 
 test('changes on another device are joined; the same text on both is a question', async () => {
@@ -77,8 +97,9 @@ test('changes on another device are joined; the same text on both is a question'
   here.actions.move({ file: 'writings/b.md', by: -1 });
   await here.store.sync();
   assert.equal(here.store.conflict().length, 0);
-  assert.match(github.files(OPEN)[`${C}writings/a.md`], /A there/);
-  assert.match(github.files(OPEN)[`${C}writings/b.md`], /B here/);
+  assert.match(github.files(HIDDEN)['writings/a.md'], /A there/);
+  assert.match(github.files(HIDDEN)['writings/b.md'], /B here/);
+  assert.match(github.files(OPEN)[`${C}writings/a.md`], /A\n$/);
   assert.equal(here.store.get('writings.yaml').replace(/\s/g, ''), '-new-there-b-a');
 
   assert.equal(await there.store.refresh(), true);
@@ -88,9 +109,9 @@ test('changes on another device are joined; the same text on both is a question'
   here.actions.save({ file: 'writings/a.md', block: 0, value: 'A again here', original: 'A there' });
   await here.store.sync();
   assert.deepEqual(here.store.conflict().map((c) => c.file), ['writings/a.md']);
-  assert.match(github.files(OPEN)[`${C}writings/a.md`], /A again there/);
+  assert.match(github.files(HIDDEN)['writings/a.md'], /A again there/);
   await here.store.resolve(true);
-  assert.match(github.files(OPEN)[`${C}writings/a.md`], /A again here/);
+  assert.match(github.files(HIDDEN)['writings/a.md'], /A again here/);
   assert.equal(here.store.pending(), false);
 });
 
@@ -99,10 +120,11 @@ test('a branch that moves while saving is no problem; without a connection the c
   const { store, actions, keep, states } = await open(github);
   const { slug } = actions.add({ list: 'writings', value: 'T' });
   actions.insert({ file: `writings/${slug}.md`, block: 0, kind: 'md', value: 'words' });
+  actions.publish({ file: `writings/${slug}.md` });
   github.fail = () => [0];
   await store.sync();
   assert.match(store.trouble().message, /no connection/);
-  assert.equal(keep.get().length, 2);
+  assert.equal(keep.get().length, 3);
   store.stop();
   // The tab was closed. Later, in a new one:
   github.fail = null;
@@ -136,8 +158,9 @@ test('RL Academy: the public files stay as they are; a new concept and thoughts 
     'rl-academy/site.yaml': 'voices:\n  me: Me\n',
     'rl-academy/concepts/one.mdx': newConcept('a = 1', '2026-01-01'),
   }));
-  assert.deepEqual(publicFiles(files), files);
-  assert.deepEqual(mergeFiles(files, new Map()), files);
+  assert.deepEqual(split('rl-academy', files, files), { open: files, hidden: new Map() });
+  assert.deepEqual(onlyPublic(files), files);
+  assert.deepEqual(combine('rl-academy', files, new Map()), files);
   const github = fakeGitHub({ [OPEN]: Object.fromEntries([...files].map(([f, t]) => [C + f, t])), [HIDDEN]: {} });
   const { store, actions } = await open(github, { collection: 'rl-academy' });
   actions.add({ file: 'rl-academy/map.yaml', list: '@concept', step: 'one', value: 'Hidden concept' });

@@ -1,6 +1,7 @@
 import { renderMath } from '../lib/math.mjs';
 import { EditError, unique } from '../lib/yaml.mjs';
 import { renderText, escapeHtml } from './markdown.mjs';
+import { PUBLISHED, checkReady } from './published.mjs';
 import { readValue, saveValue, insertBlock, moveBlock, newEntry, changeList, slugify } from './files.mjs';
 
 const listOf = (file) => `${file.split('/')[0]}.yaml`;
@@ -32,8 +33,10 @@ export const requests = ({ store, read, change, today }) => {
       return { slug };
     },
     remove: ({ file, page }) => {
-      change({ [file]: null, [listOf(file)]: changeList(store.get(listOf(file)), { remove: slugOf(file) }) }, page);
+      change({ [file]: null, ...(store.get(PUBLISHED + file) ? { [PUBLISHED + file]: null } : {}), [listOf(file)]: changeList(store.get(listOf(file)), { remove: slugOf(file) }) }, page);
       return {};
     },
+    publish: ({ file, page }) => { change({ [PUBLISHED + file]: checkReady(read(file)) }, page); return {}; },
+    unpublish: ({ file, page }) => { change({ [PUBLISHED + file]: null }, page); return {}; },
   };
 };

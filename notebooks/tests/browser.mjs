@@ -113,11 +113,24 @@ try {
     await press(page.locator('[data-block="1"]')); await press(tool('Remove')); await press(page.locator('.editbar [data-undo]')); assert.deepEqual(await kinds(), all);
     await shot('entry-edit', { fullPage: true }); await narrow();
     await settled();
+    // Not public before it is published, and the question stays with me always.
+    assert.equal(github.messages(OPEN).length, 1);
+    await press(page.locator('[data-act=publish]'));
+    await page.waitForFunction(() => /^Public/.test(document.querySelector('.standing').textContent));
+    await settled();
     assert.match(github.files(OPEN)[`${C}writings/test-entry.md`], /Between\./);
-    assert.doesNotMatch(JSON.stringify(files(OPEN)), /second test thought|THOUGHT/);
+    assert.doesNotMatch(JSON.stringify(files(OPEN)), /second test thought|THOUGHT|Is this a test/);
+    await press(page.locator('[data-block="1"]')); await type('Between, changed.'); await press(tool('Save'));
+    assert.equal(await page.locator('.standing').textContent(), 'Public, newer changes are not');
+    await shot('changed'); await narrow();
+    await press(page.locator('[data-act=publish]'));
+    await page.waitForFunction(() => document.querySelector('.standing').textContent === 'Public');
+    await press(edit); await shot('entry-done', { fullPage: true });
     await press(edit);
-    assert.equal(await page.locator('.thought').count(), 0); await shot('entry-read', { fullPage: true });
-    await press(edit);
+    await page.waitForFunction(() => /^Saved/.test(document.querySelector('.editbar .message').textContent), null, { timeout: 9000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    assert.match(github.files(OPEN)[`${C}writings/test-entry.md`], /Between, changed/);
+    assert.doesNotMatch(JSON.stringify(files(OPEN)), /Is this a test/);
 
     /* Without a connection */
     github.fail = () => [0];
@@ -126,9 +139,10 @@ try {
     await shot('offline'); await narrow();
     github.fail = null;
     await page.waitForFunction(() => /^Saved/.test(document.querySelector('.editbar .message').textContent), null, { timeout: 15000 });
-    assert.match(github.files(OPEN)[`${C}writings/test-entry.md`], /Offline\./);
+    assert.match(github.files(HIDDEN)['writings/test-entry.md'], /Offline\./);
+    assert.doesNotMatch(github.files(OPEN)[`${C}writings/test-entry.md`], /Offline\./);
     /* The same text on two devices */
-    github.change(OPEN, { [`${C}writings/test-entry.md`]: github.files(OPEN)[`${C}writings/test-entry.md`].replace('Offline.', 'Theirs.') });
+    github.change(HIDDEN, { 'writings/test-entry.md': github.files(HIDDEN)['writings/test-entry.md'].replace('Offline.', 'Theirs.') });
     await press(page.locator('[data-block="1"]')); await type('Mine.'); await press(tool('Save'));
     const other = page.locator('.editbar [data-answer]', { hasText: 'Take the other' });
     await other.waitFor(); await shot('both'); await narrow(); await press(other);
@@ -166,7 +180,8 @@ try {
     assert.equal(await page.locator('.opening').count(), 0);
     await press(end('formula')); await type('r = 1'); await press(tool('Save')); await shot('project-edit'); await narrow();
     await settled();
-    assert.match(github.files(OPEN)[`${C}rl-projects/gridworld.md`], /r = 1/);
+    assert.equal(github.files(OPEN)[`${C}rl-projects/gridworld.md`], undefined);
+    assert.match(github.files(HIDDEN)['rl-projects/gridworld.md'], /r = 1/);
 
     /* RL Academy */
     await page.goto(`${at}/rl-academy/`);

@@ -1,0 +1,50 @@
+---
+# Two concepts joined by an equation. It has no direction. "when" is the condition under which it holds.
+between: [td-0, bellman-equations]
+when: 'finitely many states, $\gamma < 1$, $V(S_T) = 0$ if episodes end'
+updated: 2026-12-29
+derivationBy: claude
+---
+
+<Step id="same">
+
+$$
+V(s) = \mathbb{E}_\pi[\, R_{t+1} + \gamma V(S_{t+1}) \mid S_t = s \,]
+$$
+
+$\mathbb{E}_\pi[\, \delta_t \mid S_t = s \,] = 0$, written out, for every $s$.
+
+</Step>
+
+<Step id="subtract">
+
+$$
+\begin{aligned}
+&V(s) - v_\pi(s) \\
+&\quad = \gamma\, \mathbb{E}_\pi[\, V(S_{t+1}) - v_\pi(S_{t+1}) \mid S_t = s \,]
+\end{aligned}
+$$
+
+Subtract [step](bellman-equations#bellman).
+
+</Step>
+
+<Step id="bound">
+
+$$
+\max_s \lvert V(s) - v_\pi(s) \rvert \le \gamma \max_s \lvert V(s) - v_\pi(s) \rvert
+$$
+
+An average is at most the maximum.
+
+</Step>
+
+<Step id="fixed-point">
+
+$$
+\mathbb{E}_\pi[\, \delta_t \mid S_t = s \,] = 0 \ \text{for all } s \iff V = v_\pi
+$$
+
+$\gamma < 1$, so the maximum in [step](#bound) is 0. The other direction is [step](td-error#zero).
+
+</Step>

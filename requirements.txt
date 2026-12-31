@@ -3,4 +3,3 @@ openai
 pyyaml
 jinja2
 playwright
-Markdown==3.10

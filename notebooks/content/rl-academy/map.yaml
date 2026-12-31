@@ -1,0 +1,76 @@
+# The map. One entry per concept, foundations first. Add new ones at the end.
+# With a derivation in concepts/<id>.mdx, the lines come from its steps: each citation of another concept
+# draws one. "from" counts only while there is no derivation: what its derivation will use.
+# "x" is the column, from the left (0, 1.5, 3 ...). The row is worked out: always below everything it uses.
+# Links that are equations ("=") are in relations/.
+- id: agent-environment
+  name: Agent and environment
+  x: 2.65
+  from: []
+- id: return
+  name: Return
+  x: 2.1
+- id: markov-property
+  name: Markov property
+  x: 3.05
+  from: [agent-environment]
+- id: value-functions
+  name: Value functions
+  x: 2.55
+- id: bellman-equations
+  name: Bellman equations
+  x: 1.05
+- id: action-values
+  name: Action values
+  x: 3.65
+  from: [return, value-functions, markov-property]
+- id: monte-carlo
+  name: Monte Carlo estimation
+  x: 2.6
+  from: [return, value-functions]
+- id: td-error
+  name: TD error
+  x: 1.5
+- id: td-0
+  name: TD(0) update
+  x: 0.45
+- id: bias-variance
+  name: Bias and variance
+  x: 1.85
+  from: [monte-carlo, td-error, bellman-equations, value-functions]
+- id: advantage
+  name: Advantage
+  x: 3.05
+  from: [action-values, value-functions]
+- id: policy-gradient
+  name: Policy gradient
+  x: 3.8
+  from: [action-values, value-functions]
+- id: baseline
+  name: Baseline
+  x: 3.5
+  from: [policy-gradient, advantage]
+- id: gae
+  name: Generalized advantage estimation
+  x: 2.75
+  from: [td-error, advantage]
+- id: importance-sampling
+  name: Importance sampling
+  x: 4.8
+  from: []
+- id: entropy
+  name: Entropy
+  x: 4.05
+  from: []
+- id: ppo
+  name: PPO
+  x: 3.6
+  from: [baseline, gae, importance-sampling, entropy]
+- id: kl-divergence
+  name: KL divergence
+  x: 2.6
+  from: []
+- id: grpo
+  name: GRPO
+  x: 2.9
+  from: [ppo, baseline, kl-divergence]

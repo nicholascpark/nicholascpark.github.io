@@ -21,3 +21,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# The built website
+/_site/

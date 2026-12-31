@@ -1,0 +1,22 @@
+# Every fixed text of RL Academy.
+voices:
+  me: Me
+  claude: Claude
+  book: S&B
+origins:
+  invented: Invented
+  life: From my life
+concept:
+  from: Builds on
+  next: Leads to
+  equals: Equations with
+  joins: Joins
+  when: When
+  words: My words
+  beliefs: What I used to think
+  was: Before
+  now: Now
+  questions: Open questions
+  fails: Fails
+  sources: Source conversations
+  thoughts: Thoughts

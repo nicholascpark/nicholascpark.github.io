@@ -1,0 +1,21 @@
+title: A study session
+# invented, or life ("From my life")
+origin: invented
+by: claude
+date: 2026-12-28
+# My own description, exactly as I gave it. Only for a situation of mine.
+text: ''
+# Values by symbol id (symbols.yaml). The arithmetic check uses them.
+values:
+  s-now: start
+  a-now: study for 30 minutes
+  s-next: 30 minutes in
+  v-now: 6
+  r-next: 2
+  v-next: 3
+  gamma: 0.9
+  alpha: 0.1
+  delta: -1.3
+fails:
+  by: claude
+  text: Tiredness affects the session but is not in the state.

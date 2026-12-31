@@ -1,0 +1,83 @@
+# Every symbol, once, with the same meaning on every page. "also" lists other spellings with the same name.
+- id: g-now
+  tex: G_t
+  name: 'return: discounted rewards after $t$'
+- id: g-next
+  tex: G_{t+1}
+  name: return from the next step
+- id: r-next
+  tex: R_{t+1}
+  name: reward after one step
+- id: r-later
+  tex: R_{t+k+1}
+  also: ['R_{t+2}', 'R_{t+3}']
+  name: reward after $k+1$ steps
+- id: gamma
+  tex: \gamma
+  name: discount rate, 0 to 1
+- id: k
+  tex: k
+  name: summation index
+- id: t
+  tex: t
+  name: time step
+- id: s-now
+  tex: S_t
+  name: current state
+- id: s-next
+  tex: S_{t+1}
+  name: next state
+- id: a-now
+  tex: A_t
+  name: action taken now
+- id: a
+  tex: a
+  name: a particular action
+- id: s
+  tex: s
+  name: a particular state
+- id: pi
+  tex: \pi
+  name: policy
+- id: expect
+  tex: \mathbb{E}_\pi
+  name: expected value under $\pi$, given what follows $\mid$
+- id: v-pi
+  tex: v_\pi
+  name: true value function
+- id: q-pi
+  tex: q_\pi
+  name: true action-value function
+- id: v
+  tex: V
+  name: value estimate, a function of the state
+- id: v-now
+  tex: V(S_t)
+  name: estimated value of the current state
+- id: v-next
+  tex: V(S_{t+1})
+  name: estimated value of the next state
+- id: delta
+  tex: \delta_t
+  name: TD error
+- id: alpha
+  tex: \alpha
+  name: step size, above 0, at most 1
+- id: delta-k
+  tex: \delta_k
+  name: TD error at step $k$
+- id: v-s
+  tex: V(s)
+  name: estimated value of state $s$
+- id: end
+  tex: T
+  name: last time step of the episode
+- id: s-end
+  tex: S_T
+  name: terminal state
+- id: v-end
+  tex: V(S_T)
+  name: estimated value of the terminal state
+- id: g-end
+  tex: G_T
+  name: return after the episode has ended

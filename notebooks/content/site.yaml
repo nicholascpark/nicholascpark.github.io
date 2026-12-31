@@ -1,0 +1,60 @@
+# Every fixed text of the notebooks. "controls" are the labels of the controls themselves.
+home: Nicholas C. Park
+collections:
+  rl-academy: RL Academy
+  writings: Writings
+  rl-projects: RL Environments & Projects
+controls:
+  search: Search
+  noResults: Nothing found.
+  light: Light
+  dark: Dark
+  edit: Edit
+  done: Done
+  editing: Click any text to change it.
+  editingMap: Click a name to change it. Drag to move.
+  opening: Opening…
+  saving: Saving…
+  live: Saved. On the site in about a minute.
+  notSaved: Not on GitHub yet. Trying again.
+  changedElsewhere: Also changed on another device.
+  keepMine: Keep mine
+  takeOther: Take the other
+  save: Save
+  cancel: Cancel
+  remove: Remove
+  up: Up
+  down: Down
+  open: Open
+  saved: Saved.
+  removed: Removed.
+  moved: Moved.
+  undo: Undo
+  undone: Undone.
+  empty: empty
+  insert: Insert here
+  entry: entry
+  notWritten: no derivation yet
+  onlyMe: only you
+  thought: Thought
+  text: Text
+  whose: Words by
+  missing: This page does not exist.
+signIn:
+  name: GitHub user
+  key: Key
+  enter: Sign in
+  make: Make a key
+  how: 'on GitHub: only the repositories nicholascpark.github.io and notebooks-private, with Contents set to read and write.'
+  kept: It is forgotten when this tab closes.
+fields:
+  subtitle: subtitle
+  question: Question
+  thesis: Thesis
+blocks:
+  thought: thought
+  paragraph: paragraph
+  heading: heading
+  quote: quote
+  formula: formula
+  note: note

@@ -5,9 +5,13 @@
   "links": {
     "github": "https://github.com/nicholascpark",
     "linkedin": "https://www.linkedin.com/in/nicholas-c-park/",
-    "email": "nickpark1209@gmail.com",
-    "academy": "/rl-academy/"
+    "email": "nickpark1209@gmail.com"
   },
+  "notebooks": [
+    { "name": "RL Academy", "url": "/rl-academy/" },
+    { "name": "Writings", "url": "/writings/" },
+    { "name": "RL Environments & Projects", "url": "/rl-projects/" }
+  ],
   "ventures": [
     {
       "name": "Zealot Analytics",

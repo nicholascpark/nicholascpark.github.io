@@ -11,8 +11,9 @@ writing drafts are excluded from this public repository.
 | `site/profile.json` | Manually curated website content | Yes |
 | `site/js/render.js`, `site/css/`, `index.html` | Website rendering and design | Yes |
 | `writings/*.md` | Essays and thoughts, one Markdown file each | Yes |
-| `writings/*/index.html`, `writings/index.*` | Pages built from those files | Yes |
-| `scripts/build_writings.py`, `templates/writing.html.j2` | Essay page builder and template | Yes |
+| `rl-projects/*.md` | RL environments and projects, one Markdown file each | Yes |
+| `writings/` and `rl-projects/`: `*/index.html`, `index.*` | Pages built from those files | Yes |
+| `scripts/build_writings.py`, `templates/writing.html.j2` | Page builder and template | Yes |
 | `edit/`, `site/js/edit.js`, `site/css/edit.css` | Private editor; GitHub decides who can publish | Yes |
 | `rl-academy/` | Built public copy of the RL notebook (math only) | Yes |
 | `nicholas.yaml` | Private resume and professional profile source | No |
@@ -30,10 +31,10 @@ this workflow is the current source of truth.
 
 ## Editing in the browser
 
-Open `/edit/` on the live site and sign in. It shows the homepage itself: click any
-text or header link to change it in place, use the `+` links to add items, and open
-a piece under Writings to edit or delete it. Publishing commits to `main` through
-GitHub, and the site updates a minute or two later.
+Open `/edit/` on the live site and sign in. It lists Writings and RL Environments &
+Projects: open a piece to change it in place or delete it, or start a new one.
+Publishing commits to `main` through GitHub, and the site updates a minute or two
+later. The homepage's own text is changed in `site/profile.json` instead.
 
 The page can be opened by anyone, but it does nothing without a GitHub access token
 that can write to this repository. Create a fine-grained token limited to this
@@ -41,15 +42,15 @@ repository with only `Contents: Read and write`, and let the browser save it as 
 password. The page keeps it in memory only and can contact only GitHub. If it leaks,
 revoke it in GitHub under Settings → Developer settings.
 
-Each piece has two sides. The notebook holds the question, a first answer, earlier
+Each piece of writing has two sides. The notebook holds the question, a first answer, earlier
 answers and what changed them, notes from reading, and what is known, unknown, and
 chosen anyway. The page is what gets published. Text moves from the notebook to the
 page only through "Put on the page", and the notebook is never sent to GitHub.
+RL projects have the page side only.
 
 Notebooks and unpublished text stay in that browser, not in the repository. Browsers
 can clear them (Safari may after a week without a visit), so download a copy of any
-notebook worth keeping. The name, the search description, and essay images are
-changed in the repository instead.
+notebook worth keeping. Images are added in the repository instead.
 
 ## Website updates
 
@@ -91,6 +92,10 @@ thesis: Optional answer in a few sentences.
 
 The text starts here.
 ```
+
+RL environments and projects work the same way in `rl-projects/`, published under
+`/rl-projects/`. They can also have `link:` (the code or a demo) and `result:` (what
+came of it), shown at the top of the page.
 
 1. Write the draft in ignored `outputs/`. Everything in `writings/` is public once
    pushed, the Markdown files included.

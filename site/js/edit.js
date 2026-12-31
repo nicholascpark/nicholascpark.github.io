@@ -1,5 +1,5 @@
 /**
- * Private editor at /edit/: the homepage itself, with its text editable in place.
+ * Private editor at /edit/ for the collections in render.js: Writings and RL projects.
  *
  * The page is public, like every file here; GitHub decides who can publish.
  * Publishing commits to the repository with the owner's access token, and GitHub
@@ -12,11 +12,11 @@
 (function () {
   const REPO = 'nicholascpark/nicholascpark.github.io';
   const BRANCH = 'main';
-  const PROFILE = 'site/profile.json';
   const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new' +
     '?name=Website+editor&target_name=nicholascpark&contents=write&expires_in=90';
 
   const root = document.getElementById('root');
+  const header = root.querySelector('.site-header');
   let token = '';
 
   /* --- GitHub --- */
@@ -194,7 +194,7 @@
         if (!repo.permissions || !repo.permissions.push) {
           throw new Error('This GitHub account cannot edit this site.');
         }
-        await openHomepage();
+        await openList();
         document.documentElement.classList.add('editing');
       } catch (error) {
         token = '';
@@ -204,55 +204,14 @@
     root.querySelector('main').replaceChildren(elText('h1', 'Edit', 'page-title'), form);
   }
 
-  /* --- Homepage --- */
+  /* --- The list of pieces --- */
 
-  // Lists whose items can be added, moved, and removed.
-  const LISTS = {
-    about: { section: 0, add: 'Paragraph', blank: '' },
-    'projects.featured': { section: 1, add: 'Project', blank: { name: '', url: '', tagline: '' }, first: '.name' },
-    interests: { section: 3, add: 'Interest', blank: { name: '', description: '' }, first: '.name' },
-  };
-  const HEADER_LINKS = {
-    GitHub: 'links.github', LinkedIn: 'links.linkedin', Email: 'links.email',
-    Venture: 'ventures.0.url', 'RL Academy': 'links.academy',
-  };
-
-  const at = (data, key) => key.split('.').reduce((part, k) => (part === undefined ? part : part[k]), data);
-
-  function put(data, key, value) {
-    if (key.startsWith('ventures.') && !data.ventures.length) data.ventures.push({ name: '', url: '' });
-    const keys = key.split('.');
-    const last = keys.pop();
-    keys.reduce((part, k) => part[k], data)[last] = value;
-  }
-
-  // What to commit: trimmed text, and no venture without a link.
-  function tidy(data) {
-    const result = JSON.parse(JSON.stringify(data), (key, value) => (typeof value === 'string' ? value.trim() : value));
-    result.ventures = result.ventures.filter((venture) => venture.url);
-    return result;
-  }
-
-  function findProblem(data) {
-    const isLink = (url) => /^(https?:\/\/|\/)\S+$/.test(url);
-    const links = [data.links.github, data.links.linkedin, ...data.ventures.map((v) => v.url),
-      ...data.projects.featured.map((p) => p.url)];
-    if (data.links.academy) links.push(data.links.academy);
-    if (!links.every(isLink)) return 'Every link needs to start with https://. Check the header and Selected Work.';
-    if (data.links.email && !/^\S+@\S+$/.test(data.links.email)) return 'The email address does not look right.';
-    if (!data.tagline) return 'The tagline is empty.';
-    if (data.about.some((text) => !text)) return 'A paragraph in About is empty. Write it or remove it.';
-    if (data.projects.featured.some((p) => !p.name || !p.tagline)) return 'A project in Selected Work is unfinished.';
-    if (data.interests.some((i) => !i.name || !i.description)) return 'An interest is unfinished.';
-    return '';
-  }
-
-  async function readWritings() {
-    const files = await github(`/contents/writings?ref=${BRANCH}`);
+  async function readPieces(folder) {
+    const files = await github(`/contents/${folder}?ref=${BRANCH}`);
     const pieces = await Promise.all(files
       .filter((file) => file.type === 'file' && file.name.endsWith('.md'))
       .map(async ({ name }) => {
-        const path = `writings/${name}`;
+        const path = `${folder}/${name}`;
         const { text } = await readFile(path);
         try { return { path, ...parseWriting(text) }; } catch (e) {
           return { path, title: name, date: '', description: e.message };
@@ -265,199 +224,37 @@
     }));
   }
 
-  async function openHomepage(message) {
-    const [file, pieces] = await Promise.all([readFile(PROFILE), readWritings()]);
-    const writings = [...piecesInProgress(), ...pieces];
-    let published = JSON.parse(file.text);
-    let sha = file.sha;
-    const draft = drafts.get(PROFILE);
-    let data = draft ? draft.data : structuredClone(published);
-    let open = null; // { key, before }: the text being edited, and the page as it was
+  async function openList(message) {
+    const lists = await Promise.all(Object.keys(COLLECTIONS).map(async (folder) => (
+      { folder, pieces: [...piecesInProgress(folder), ...await readPieces(folder)] })));
+    const bar = createBar();
+    const main = document.createElement('main');
+    const open = (path) => bar.run('Opening…', () => openWriting(path));
 
-    const publish = button('Publish', () => bar.run('Publishing…', async () => {
-      close();
-      const result = tidy(data);
-      result.ventures.forEach((venture) => { venture.name = venture.name || venture.url; });
-      const problem = findProblem(result);
-      if (problem) throw new Error(problem);
-      const saved = await writeFile(PROFILE, JSON.stringify(result, null, 2) + '\n', sha, 'Update homepage text');
-      sha = saved.content.sha;
-      published = result;
-      data = structuredClone(result);
-      keep();
-      render();
-      bar.say('Published. The site updates in a minute or two.');
-    }), 'edit-button primary');
-    const discard = button('Discard', () => {
-      if (!confirm('Discard your unpublished changes to the homepage?')) return;
-      open = null;
-      data = structuredClone(published);
-      keep();
-      render();
-      bar.say('');
-    });
-    const bar = createBar(publish, discard);
-
-    function keep() {
-      const changed = !same(tidy(data), published);
-      if (changed) drafts.set(PROFILE, { sha, data });
-      else drafts.clear(PROFILE);
-      publish.disabled = discard.disabled = !changed;
-    }
-
-    function edit(key, before = structuredClone(data)) {
-      close();
-      open = { key, before };
-      bar.say('');
-      render();
-    }
-
-    function close() {
-      if (!open) return;
-      open = null;
-      render();
-    }
-
-    function cancel() {
-      data = open.before;
-      keep();
-      close();
-    }
-
-    // Puts the text box, and for a list item its tools, where the text was.
-    function placeEditor(node, key) {
-      const item = /^(about|projects\.featured|interests)\.(\d+)/.exec(key);
-      const editor = el('div', 'editor');
-      const isLink = /^(links|ventures)\./.test(key);
-      const label = isLink ? `${node.textContent} link`
-        : key === 'tagline' ? 'Tagline'
-          : { name: 'Name', tagline: 'Description', description: 'Description' }[key.split('.').pop()] || 'Paragraph';
-      const box = (name, k, options) => textBox(name, at(data, k) || '', {
-        ...options, onInput(value) { put(data, k, value); keep(); },
-      });
-
-      editor.append(box(label, key, { oneLine: true, placeholder: label }));
-      if (/^projects\..*\.name$/.test(key)) {
-        const link = box('Link', key.replace(/name$/, 'url'), { oneLine: true, placeholder: 'https://' });
-        link.classList.add('link-box');
-        editor.append(link);
-      }
-      const tools = el('div', 'editor-tools');
-      tools.append(button('Done', close), button('Cancel', cancel));
-      if (item) {
-        const list = at(data, item[1]);
-        const index = Number(item[2]);
-        const move = (to) => {
-          list.splice(to, 0, ...list.splice(index, 1));
-          keep();
-          edit(key.replace(item[0], `${item[1]}.${to}`), open.before);
-        };
-        if (index > 0) tools.append(button('Move up', () => move(index - 1)));
-        if (index < list.length - 1) tools.append(button('Move down', () => move(index + 1)));
-        tools.append(button('Remove', () => { list.splice(index, 1); keep(); close(); }));
-      } else if (/links\.(email|academy)|ventures/.test(key)) {
-        tools.append(elText('span', 'Leave blank to hide it', 'hint'));
-      }
-      editor.append(tools);
-      editor.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') cancel();
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) close();
-      });
-
-      if (node.matches('a') && isLink) node.replaceWith(editor);
-      else (node.closest('h3') || node).replaceChildren(editor);
-      const first = editor.querySelector('textarea');
-      first.focus({ preventScroll: true });
-      first.setSelectionRange(first.value.length, first.value.length);
-      editor.scrollIntoView({ block: 'nearest' });
-    }
-
-    function mark(node, key, empty) {
-      node.dataset.edit = key;
-      node.dataset.empty = empty;
-      if (!node.matches('a')) node.tabIndex = 0;
-    }
-
-    function render() {
-      const scroll = window.scrollY;
-      const header = renderHeader(data);
-      const sections = [renderAbout(data), renderProjects(data), renderWritings(writings, Infinity), renderInterests(data)];
-      const main = document.createElement('main');
-      sections.forEach((section) => main.append(createSectionDivider(), section));
-
-      mark(header.querySelector('.tagline'), 'tagline', 'Tagline');
-      const nav = header.querySelector('.links-row');
-      nav.querySelectorAll('a').forEach((a) => mark(a, HEADER_LINKS[a.textContent], ''));
-      Object.entries(HEADER_LINKS).forEach(([label, key]) => {
-        if (nav.querySelector(`[data-edit="${key}"]`)) return;
-        const add = button(label, () => edit(key), 'add');
-        if (open && open.key === key) mark(add, key, '');
-        nav.append(add);
-      });
-
-      sections[0].querySelectorAll('p').forEach((p, i) => mark(p, `about.${i}`, 'Paragraph'));
-      sections[1].querySelectorAll('li').forEach((li, i) => {
-        mark(li.querySelector('a'), `projects.featured.${i}.name`, 'Name');
-        mark(li.querySelector('.project-tagline'), `projects.featured.${i}.tagline`, 'Description');
-      });
-      sections[3].querySelectorAll('li').forEach((li, i) => {
-        mark(li.querySelector('.interest-name'), `interests.${i}.name`, 'Name');
-        mark(li.querySelector('.interest-description'), `interests.${i}.description`, 'Description');
-      });
-      Object.entries(LISTS).forEach(([key, { section, add, blank, first = '' }]) => {
-        sections[section].append(button(add, () => {
-          close();
-          const before = structuredClone(data);
-          at(data, key).push(structuredClone(blank));
-          keep();
-          edit(`${key}.${at(data, key).length - 1}${first}`, before);
-        }, 'add'));
-      });
-
-      const openPiece = (path) => bar.run('Opening…', () => openWriting(path));
-      sections[2].querySelectorAll('li').forEach((li, i) => {
-        if (!isNew(writings[i].path) && drafts.get(writings[i].path)) li.append(elText('p', 'Unpublished changes', 'writing-description'));
+    lists.forEach(({ folder, pieces }) => {
+      const section = renderPieces(folder, pieces, Infinity);
+      section.querySelectorAll('li').forEach((li, i) => {
+        const { path } = pieces[i];
+        if (!isNew(path) && drafts.get(path)) li.append(elText('p', 'Unpublished changes', 'writing-description'));
         li.querySelector('a').addEventListener('click', (event) => {
           event.preventDefault();
-          openPiece(writings[i].path);
+          open(path);
         });
       });
-      sections[2].append(button('New piece', () => openPiece(`new/${Date.now()}`), 'add'));
+      section.append(button(folder === 'writings' ? 'New piece' : 'New project',
+        () => open(`new/${folder}/${Date.now()}`), 'add'));
+      if (main.children.length) main.append(createSectionDivider());
+      main.append(section);
+    });
 
-      root.replaceChildren(header, main, renderFooter(data), bar.node);
-      if (open) {
-        const node = root.querySelector(`[data-edit="${open.key}"]`);
-        // A header link that was just blanked is now an add button, still marked.
-        if (node) placeEditor(node, open.key);
-      }
-      window.scrollTo(0, scroll);
-    }
-
-    root.onclick = (event) => {
-      if (event.target.closest('.editor')) return;
-      const node = event.target.closest('[data-edit]');
-      if (node) {
-        event.preventDefault();
-        edit(node.dataset.edit);
-      } else if (open && !event.target.closest('button')) {
-        close();
-      }
-    };
-    root.onkeydown = (event) => {
-      if (event.key === 'Enter' && event.target.matches('[data-edit]:not(a, button)')) {
-        event.preventDefault();
-        edit(event.target.dataset.edit);
-      }
-    };
-
-    keep();
-    render();
-    bar.say(message || draftMessage(draft, sha) || 'Click any text to edit it.');
+    root.replaceChildren(header, main, bar.node);
+    window.scrollTo(0, 0);
+    bar.say(message || 'Click a title to edit it.');
   }
 
   /* --- Writings --- */
 
-  const BLANK_WRITING = { title: '', date: '', description: '', question: '', thesis: '', body: '' };
+  const BLANK_WRITING = { title: '', date: '', description: '', link: '', question: '', thesis: '', result: '', body: '' };
 
   // Reads the simple front matter that README.md describes, one field per line.
   function parseWriting(text) {
@@ -466,7 +263,7 @@
     const unreadable = 'This file is written in a way the editor cannot read. Edit it on GitHub instead.';
     const lines = match ? match[1].split(/\r?\n/).filter((line) => line.trim()) : [null];
     lines.forEach((line) => {
-      const [, key, value] = /^(title|date|description|question|thesis):\s*(.*?)\s*$/.exec(line) || [];
+      const [, key, value] = /^(title|date|description|link|question|thesis|result):\s*(.*?)\s*$/.exec(line) || [];
       if (!key || /^[|>&*!{[]|^[^"'].*\s#/.test(value)) {
         throw new Error(unreadable);
       }
@@ -481,7 +278,7 @@
   function formatWriting({ title, date, body, ...optional }) {
     // A JSON string is also a valid quoted YAML string.
     const lines = ['---', `title: ${JSON.stringify(title)}`, `date: ${date}`];
-    ['description', 'question', 'thesis'].forEach((key) => {
+    ['description', 'link', 'question', 'thesis', 'result'].forEach((key) => {
       if (optional[key]) lines.push(`${key}: ${JSON.stringify(optional[key])}`);
     });
     return `${lines.join('\n')}\n---\n\n${body.trim()}\n`;
@@ -502,12 +299,20 @@
     return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
 
-  // Pieces that are not on the site yet live only in this browser, under new/<time started>.
+  // Pieces that are not on the site yet live only in this browser, under new/<folder>/<time started>.
   const isNew = (path) => path.startsWith('new/');
 
-  function piecesInProgress() {
-    const paths = new Set([...notebooks.paths(), ...drafts.paths()].filter(isNew));
-    return [...paths].sort().reverse().map((path) => {
+  // The first pieces were kept under new/<time started>; those are writings.
+  function folderOf(path) {
+    const folder = path.replace(/^new\//, '').split('/')[0];
+    return folder in COLLECTIONS ? folder : 'writings';
+  }
+
+  function piecesInProgress(folder) {
+    const paths = new Set([...notebooks.paths(), ...drafts.paths()]
+      .filter((path) => isNew(path) && folderOf(path) === folder));
+    const started = (path) => Number(path.split('/').pop());
+    return [...paths].sort((a, b) => started(b) - started(a)).map((path) => {
       const { data = {} } = drafts.get(path) || {};
       const { question } = notebooks.get(path) || {};
       return { path, url: '#', title: data.title || question || 'Untitled', date: '', dateLabel: 'In progress' };
@@ -518,16 +323,19 @@
    * A piece has two sides. The notebook is for reading and thinking: guess an answer,
    * keep the source's words apart from your own, and record when your mind changes.
    * The page is what gets published. Text crosses over only through "Put on the page".
+   * RL projects have the page side only.
    */
   async function openWriting(path) {
     const fresh = isNew(path);
+    const folder = folderOf(path);
+    const hasNotebook = folder === 'writings';
     const file = fresh ? {} : await readFile(path);
     const published = fresh ? { ...BLANK_WRITING, date: today() } : parseWriting(file.text);
     const draft = drafts.get(path);
     const data = draft ? { ...published, ...draft.data } : { ...published };
     const notes = {
       question: data.question, answer: data.thesis, before: [], reading: [],
-      know: '', unknown: '', choose: '', plain: '', date: '', view: fresh && !draft ? 'notebook' : 'page',
+      know: '', unknown: '', choose: '', plain: '', date: '', view: hasNotebook && fresh && !draft ? 'notebook' : 'page',
       ...notebooks.get(path),
     };
     // Reading can take weeks: a new piece is dated when it is published, unless a date was chosen.
@@ -542,8 +350,7 @@
     }
 
     async function leave(message) {
-      await openHomepage(message);
-      window.scrollTo(0, 0);
+      await openList(message);
     }
 
     function show(view) {
@@ -569,7 +376,6 @@
     function place(article, bar) {
       const main = document.createElement('main');
       main.append(article);
-      root.onclick = root.onkeydown = null;
       root.replaceChildren(main, bar.node);
     }
 
@@ -731,11 +537,12 @@
     function showPage() {
       const publish = button('Publish', () => bar.run('Publishing…', async () => {
         const result = { ...data };
-        ['title', 'description', 'question', 'thesis'].forEach((key) => { result[key] = result[key].trim(); });
+        Object.keys(result).filter((key) => key !== 'body').forEach((key) => { result[key] = result[key].trim(); });
         if (!result.title || !result.body.trim() || !result.date) throw new Error('Add a title, a date, and some text first.');
+        if (result.link && !/^https?:\/\/\S+$/.test(result.link)) throw new Error('The link needs to start with https://.');
         const slug = slugify(result.title);
         if (fresh && !slug) throw new Error('The title needs at least one letter from A to Z or a digit.');
-        const target = fresh ? `writings/${slug}.md` : path;
+        const target = fresh ? `${folder}/${slug}.md` : path;
         await writeFile(target, formatWriting(result), file.sha, `${fresh ? 'Publish' : 'Update'} "${result.title}"`);
         drafts.clear(path);
         if (fresh && notebooks.get(path)) {
@@ -745,14 +552,15 @@
         await leave('Published. The site updates in a minute or two.');
       }), 'edit-button primary');
       const discard = button('Discard', () => {
-        if (!confirm(fresh ? 'Discard this piece and its notebook?' : 'Discard your unpublished changes to this piece?')) return;
+        if (!confirm(fresh ? `Discard this ${hasNotebook ? 'piece and its notebook' : 'project'}?` : 'Discard your unpublished changes to this piece?')) return;
         drafts.clear(path);
         if (fresh) notebooks.clear(path);
         bar.run('Opening…', () => (fresh ? leave() : openWriting(path)));
       });
-      const bar = createBar(publish, button('Notebook', () => show('notebook')), backButton(() => bar), discard);
+      const bar = createBar(publish, ...(hasNotebook ? [button('Notebook', () => show('notebook'))] : []),
+        backButton(() => bar), discard);
       if (!fresh) bar.node.append(button('Delete', () => {
-        if (!confirm('Delete this piece from the site, and its notebook from this browser?')) return;
+        if (!confirm(hasNotebook ? 'Delete this piece from the site, and its notebook from this browser?' : 'Delete this project from the site?')) return;
         bar.run('Deleting…', async () => {
           await github(`/contents/${path}`, { method: 'DELETE', body: { message: `Delete ${path}`, sha: file.sha } });
           drafts.clear(path);
@@ -766,8 +574,8 @@
         const changed = !same(data, published);
         publish.disabled = !changed;
         discard.disabled = !changed && !(fresh && notebooks.get(path));
-        const slug = fresh ? slugify(data.title) : path.slice('writings/'.length, -3);
-        address.textContent = slug ? `/writings/${slug}/` : 'The address comes from the title.';
+        const slug = fresh ? slugify(data.title) : path.slice(folder.length + 1, -3);
+        address.textContent = slug ? `/${folder}/${slug}/` : 'The address comes from the title.';
       };
       const box = (label, key, options) => textBox(label, data[key], {
         placeholder: label, ...options, onInput(value) { data[key] = value; keepPage(); },
@@ -786,15 +594,18 @@
       const subtitle = el('div', 'page-subtitle');
       subtitle.append(box('Subtitle (optional)', 'description', { oneLine: true }));
       const opening = el('div', 'opening');
-      [['Question', 'question'], ['Thesis', 'thesis']].forEach(([label, key]) => {
-        const text = el('div', `opening-${key}`);
+      const last = hasNotebook ? ['Thesis', 'thesis'] : ['Result', 'result'];
+      [['Question', 'question'], last].forEach(([label, key]) => {
+        const text = el('div', key === 'question' ? 'opening-question' : 'opening-thesis');
         text.append(box(`${label} (optional)`, key, { oneLine: true }));
         opening.append(elText('p', label, 'opening-label'), text);
       });
       const body = el('div', 'writing-prose');
       body.append(box('Write here', 'body'));
       const article = document.createElement('article');
-      article.append(titleBox(), subtitle, date, address, opening, createSectionDivider(), body, elText('p',
+      const link = el('div', 'page-link');
+      if (!hasNotebook) link.append(box('Link to the code or demo (optional)', 'link', { oneLine: true }));
+      article.append(titleBox(), subtitle, date, address, link, opening, createSectionDivider(), body, elText('p',
         'Markdown: *italic*, **bold**, [link](https://…), ## heading, > quote. A blank line starts a new paragraph.', 'hint'));
 
       place(article, bar);

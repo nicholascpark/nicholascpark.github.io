@@ -4,13 +4,14 @@ Read `README.md` for the current workflow.
 
 ## Public website
 
-- `site/profile.json` is the only public content source, apart from `writings/` and `rl-academy/`.
-- `writings/*.md` are the public essays. After changing one, run `python3 scripts/build_writings.py`
+- `site/profile.json` is the only public content source, apart from `writings/`,
+  `rl-projects/` and `rl-academy/`.
+- `writings/*.md` are the public essays and `rl-projects/*.md` the RL projects. After changing one, run `python3 scripts/build_writings.py`
   and commit the built pages with it. Never edit the built pages. Drafts stay in ignored `outputs/`.
-- Essays are Nicholas's own words: do not write or publish one without being asked.
+- Essays and project pages are Nicholas's own words: do not write or publish one without being asked.
 - `edit/` is the owner's browser editor. Never store its token, load third-party scripts there,
   loosen its Content-Security-Policy, or send its private notebooks to this repository.
-  Keep its fields in step with the public profile schema.
+  Keep its fields in step with `scripts/build_writings.py`.
 - `rl-academy/` is the built public copy of a private notebook. Never edit it here; see `README.md`.
 - `site/js/`, `site/css/`, and `index.html` render the website.
 - Edit public content deliberately. Do not copy full profile data into public files.

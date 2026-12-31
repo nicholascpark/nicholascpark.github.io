@@ -24,7 +24,7 @@ export function fakeGitHub(repos, { key = 'good' } = {}) {
       if (!r) return [404, { message: 'Not Found' }];
       const b = body && JSON.parse(body);
       let m;
-      if (path === 'contents/README.md' && method === 'PUT') { r.empty = false; r.head = commit(r, { 'README.md': atob(b.content) }, b.message); return [201, { commit: { sha: r.head } }]; }
+      if (path === 'contents/README.md' && method === 'PUT') { if (r.empty && b.branch) return [404, { message: `Branch ${b.branch} not found` }]; r.empty = false; r.head = commit(r, { 'README.md': atob(b.content) }, b.message); return [201, { commit: { sha: r.head } }]; }
       if (r.empty) return [409, { message: 'Git Repository is empty.' }];
       if (path === 'git/ref/heads/main') return [200, { object: { sha: r.head } }];
       if ((m = /^git\/trees\/(\w+)\?recursive=1$/.exec(path))) return [200, { truncated: false, tree: Object.entries(r.commits[m[1]].files).map(([p, t]) => { blobs.set(blobSha(t), t); return { path: p, type: 'blob', sha: blobSha(t) }; }) }];

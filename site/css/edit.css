@@ -110,7 +110,7 @@
 }
 
 .edit-button.primary,
-.editor-tools .edit-button:first-child {
+.editor-tools .edit-button:first-child:not(.quiet) {
   color: var(--color-gold);
 }
 
@@ -196,8 +196,8 @@ article input.page-date {
   color-scheme: light;
 }
 
-article .writing-description {
-  margin: 0.6rem 0 0.3rem;
+.editing .opening > div + .opening-label {
+  margin-top: calc(var(--spacing-unit) * 1.25);
 }
 
 article .writing-prose .in-place,
@@ -205,6 +205,55 @@ article .writing-prose .in-place:hover,
 article .writing-prose .in-place:focus {
   min-height: 50vh;
   border: 0;
+}
+
+/* --- The notebook behind a piece --- */
+
+.notebook {
+  font-family: var(--font-serif);
+  font-size: 1.16rem;
+  line-height: 1.55;
+}
+
+.notebook-section {
+  margin: calc(var(--spacing-unit) * 1.9) 0;
+}
+
+.notebook .hint,
+.notebook .hint .in-place {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+}
+
+.note {
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Theirs is set apart and in italics, mine is plain. */
+.note blockquote {
+  padding-left: 1.1em;
+  border-left: 1px solid var(--color-gold);
+  font-style: italic;
+}
+
+.note .hint {
+  margin: 0.3rem 0 0.5rem;
+}
+
+.was {
+  color: var(--color-text-muted);
+}
+
+.stand {
+  margin-top: 0.9rem;
+}
+
+.stand h3 {
+  font-weight: 500;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  color: var(--color-text-bright);
 }
 
 /* --- Sign in --- */
@@ -243,4 +292,9 @@ article .writing-prose .in-place:focus {
 html.is-touch .in-place,
 html.is-touch .sign-in input {
   font-size: max(1em, 16px);
+}
+
+html.is-handset .edit-bar .status {
+  flex-basis: 100%;
+  text-align: center;
 }

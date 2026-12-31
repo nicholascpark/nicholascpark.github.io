@@ -20,7 +20,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-FIELDS = {"title", "date", "description"}
+TEXT_FIELDS = ("title", "description", "question", "thesis")
+FIELDS = {"date", *TEXT_FIELDS}
 
 
 def parse_writing(slug, text):
@@ -43,17 +44,23 @@ def parse_writing(slug, text):
     )
     if not body:
         raise ValueError(f"{slug}.md: there is no text below the --- block")
-    description = str(meta.get("description") or "").strip()
+    texts = {key: typeset(str(meta.get(key) or "").strip()) for key in TEXT_FIELDS}
     return {
+        **texts,
         "slug": slug,
         "url": f"/writings/{slug}/",
-        "title": str(meta["title"]).strip(),
         "date": date.isoformat(),
         "dateLabel": f"{date:%B} {date.day}, {date.year}",
-        "description": description,
-        "summary": description or first_words(body),
+        "summary": texts["description"] or first_words(body),
         "body": body,
     }
+
+
+def typeset(text):
+    """Curly quotes, as the smarty extension gives the body, and a dash for a spaced hyphen."""
+    text = text.replace(" - ", " \u2013 ")
+    text = re.sub(r"(^|[\s(\[\u2014\u201c])'", "\\1\u2018", text).replace("'", "\u2019")
+    return re.sub(r'(^|[\s(\[\u2014\u2018])"', "\\1\u201c", text).replace('"', "\u201d")
 
 
 def first_words(body, limit=160):

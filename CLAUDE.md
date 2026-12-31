@@ -9,7 +9,8 @@ Read `README.md` for the current workflow.
   and commit the built pages with it. Never edit the built pages. Drafts stay in ignored `outputs/`.
 - Essays are Nicholas's own words: do not write or publish one without being asked.
 - `edit/` is the owner's browser editor. Never store its token, load third-party scripts there,
-  or loosen its Content-Security-Policy. Keep its fields in step with the public profile schema.
+  loosen its Content-Security-Policy, or send its private notebooks to this repository.
+  Keep its fields in step with the public profile schema.
 - `rl-academy/` is the built public copy of a private notebook. Never edit it here; see `README.md`.
 - `site/js/`, `site/css/`, and `index.html` render the website.
 - Edit public content deliberately. Do not copy full profile data into public files.

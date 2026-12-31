@@ -40,6 +40,17 @@ class BuildWritingsTests(unittest.TestCase):
         described = parse_writing("a", source(extra="description: Mine\n"))
         self.assertEqual(described["summary"], "Mine")
 
+    def test_question_and_thesis_open_the_page_only_when_given(self):
+        opening = "question: 'Does \"it\" survive?'\nthesis: It can't.\n"
+        files = render_all(self.make_site(plain=source(), full=source(extra=opening)))
+        self.assertNotIn('class="opening"', files["writings/plain/index.html"])
+        self.assertIn("Does “it” survive?", files["writings/full/index.html"])
+        self.assertIn("It can’t.", files["writings/full/index.html"])
+
+    def test_symbols_in_a_title_are_typeset_and_escaped(self):
+        page = render_all(self.make_site(a=source('\'"x < 1" - Why\'')))["writings/a/index.html"]
+        self.assertIn("“x &lt; 1” – Why</h1>", page)
+
     def test_mistakes_are_rejected(self):
         for slug, text in {
             "Bad Name": source(), "no-front-matter": "Text.", "no-title": source(title=""),

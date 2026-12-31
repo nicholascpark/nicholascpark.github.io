@@ -516,6 +516,55 @@ button:focus-visible {
   letter-spacing: 0.02em;
 }
 
+.page-subtitle {
+  margin-top: 0.7rem;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.32rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+/* The question and thesis an essay opens with, above the divider. */
+.opening {
+  margin-top: calc(var(--spacing-unit) * 1.75);
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+
+.opening-label {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.opening-question {
+  font-size: 1.6rem;
+  line-height: 1.3;
+  color: var(--color-text-bright);
+  text-wrap: balance;
+}
+
+.opening-question + .opening-label {
+  margin-top: calc(var(--spacing-unit) * 1.25);
+}
+
+.opening-thesis {
+  font-size: 1.22rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.section-divider + .writing-prose {
+  margin-top: 0;
+}
+
 .writing-prose {
   margin-top: calc(var(--spacing-unit) * 1.75);
   font-family: var(--font-serif);

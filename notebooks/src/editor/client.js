@@ -1,7 +1,6 @@
 // Editing on the page, as in the RL academy notebook. Press e or "Edit", click a text, change it, save.
 import { site, useStore } from '../lib/content.mjs';
 import { NOTEBOOKS, renderMain, mainClass, pageTitle, searchIndex } from '../notebooks.mjs';
-import { kindButtons } from '../entries/pages.mjs';
 import { texts } from '../academy/content.mjs';
 import { createActions } from './actions.mjs';
 
@@ -47,6 +46,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     page = next;
     address(page);
     refresh();
+    start();
     scrollTo(0, 0);
   }
 
@@ -78,12 +78,12 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
   const saved = (text) => { did = text; notice(store.pending?.() ? labels.saving : text); };
   /** News from the store. */
   function stored(state) {
-    if (state.moved && !open) refresh();
+    if (state.moved && idle()) redraw();
     if (state.trouble || store.conflict().length) rest();
     else if (state.saved && !store.pending()) { $$('[data-answer]', bar).forEach((b) => b.remove()); notice(state.published ? labels.live : did || labels.saved); }
   }
   /** Back in this tab: take over what was changed on another device. */
-  const look = async () => { if (!open && await store.refresh() && !open) refresh(); if (store.conflict().length) rest(); };
+  const look = async () => { if (idle() && await store.refresh() && idle()) redraw(); if (store.conflict().length) rest(); };
   const leave = async () => !open || open.finish();
 
   async function setEditing(on) {
@@ -94,6 +94,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     rest();
     refresh();
     memory.set('editing', on ? 1 : null);
+    start();
   }
 
   async function undo() {
@@ -116,11 +117,12 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
   /**
    * The editor itself: a text field in the place of the text.
    * voice: { current, names } whose words these are. turns: { current, text }: a thought can become text, and text a thought.
+   * other: { text, as }: a button that moves it to the other part of the entry. hint: what an empty field says.
    */
-  function mount(host, { kind, value, voice, turns, draft, onSave, onRemove, onMove, onOpen, onClose, onNext }) {
+  function mount(host, { kind, value, voice, turns, other, hint = '', draft, onSave, onRemove, onMove, onOpen, onClose, onNext }) {
     const before = [...host.childNodes];
     const form = make('div', { className: `editor ${kind}` });
-    const area = make('textarea', { value, rows: 1, spellcheck: kind !== 'math' });
+    const area = make('textarea', { value, rows: 1, placeholder: hint, spellcheck: kind !== 'math' });
     area.setAttribute('aria-label', kind === 'math' ? 'Formula in LaTeX' : 'Text');
     if (kind === 'math') { area.autocapitalize = 'off'; area.setAttribute('autocorrect', 'off'); }
     const preview = make('div', { className: 'preview' });
@@ -136,6 +138,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     };
     let as = turns?.current;
     let by = voice?.current;
+    const note = () => kind === 'thought' || as === 'thought';
     const changed = () => area.value !== value || as !== turns?.current || by !== voice?.current;
     const attempt = async (fn) => { try { return { done: await fn() }; } catch (e) { error.textContent = e.message; area.focus(); return null; } };
     const store1 = async () => (changed() ? attempt(() => onSave(area.value, { as, by })) : { done: null });
@@ -155,7 +158,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
       const result = await store1();
       if (!result) return false;
       leave();
-      if (result.done?.slug) { go({ collection: page.collection, slug: result.done.slug }); startFirst(); } else refresh();
+      if (result.done?.slug) { go({ collection: page.collection, slug: result.done.slug }); } else refresh();
       saved(labels.saved);
       return true;
     };
@@ -177,6 +180,10 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
       $$('.editor-tools .button', el).find((b) => b.textContent === text)?.focus({ preventScroll: true });
       (form.isConnected ? form : $('.editor', el) ?? el).scrollIntoView({ block: 'nearest' });
     });
+    if (other) button(other.text, async () => {
+      if (!area.value.trim() || !(await attempt(() => onSave(area.value, { as: other.as })))) return;
+      leave(); refresh(); saved(labels.moved);
+    });
     if (onOpen) button(labels.open, async () => { if (await store1()) { leave(); onOpen(); } });
     const pick = (names, current, choose, label) => {
       const group = make('span', { className: 'kinds' });
@@ -197,7 +204,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     if (voice) pick(voice.names, by, (id) => { by = id; }, labels.whose);
 
     // What is typed is kept in this browser until it is saved, in case the page is closed.
-    const keep = () => { if (draft) memory.set('draft', changed() ? { page, ...draft, value: area.value, as } : null); };
+    const keep = () => { if (draft) memory.set('draft', changed() ? { page, ...draft, was: value, value: area.value, as } : null); };
     const grow = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight}px`; };
     let wait; let turn = 0;
     const draw = () => {
@@ -215,10 +222,10 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
       e.stopPropagation();
       if (e.key === 'Escape') { e.preventDefault(); close(); }
       if (e.target !== area || e.isComposing) return;
-      const single = ['text', 'date', 'math', 'heading'].includes(kind) || as === 'thought';
+      const single = ['text', 'date', 'math', 'heading'].includes(kind) || note();
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (single && !e.shiftKey && !(kind === 'math' && area.value.includes('\n'))))) {
         e.preventDefault();
-        const more = onNext && as === 'thought' && area.value.trim();
+        const more = onNext && note() && area.value.trim();
         save().then((ok) => { if (ok && more) onNext(); });
       }
     });
@@ -226,7 +233,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     form.append(area, preview, error, tools);
     host.classList.add('open');
     host.replaceChildren(form);
-    open = { host, finish: save, fill: (d) => { area.value = d.value; if (d.as && d.as !== as) $$('.kinds .button', tools).find((b) => b.getAttribute('aria-pressed') === 'false')?.click(); draw(); keep(); } };
+    open = { host, changed, finish: save, fill: (d) => { area.value = d.value; if (d.as && d.as !== as) $$('.kinds .button', tools).find((b) => b.getAttribute('aria-pressed') === 'false')?.click(); draw(); keep(); } };
     draw();
     area.focus({ preventScroll: true });
     area.setSelectionRange(area.value.length, area.value.length);
@@ -264,15 +271,16 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
       voice = { current, names: texts().voices };
     }
     const mine = /^words\.\d+\.text$/.test(path ?? '') && file.endsWith('.mdx');
-    const turns = ['thought', 'md'].includes(kind) && block !== undefined && !step ? { current: kind, text: 'md' }
-      : thought ? { current: 'thought', text: 'word' } : mine ? { current: 'word', text: 'word' } : undefined;
+    const other = !file.endsWith('.md') || block === undefined ? undefined
+      : kind === 'thought' ? { text: site().entry.toText, as: 'md' } : { text: site().entry.toNotes, as: 'thought' };
+    const turns = thought ? { current: 'thought', text: 'word' } : mine ? { current: 'word', text: 'word' } : undefined;
     const turned = (as) => (thought || mine) && as !== turns.current;
     const remove = entry ? { file } : item !== undefined ? { file, item } : step && kind === 'math' ? { file, step } : null;
     const move = entry ? { file } : step && kind === 'math' ? { file, step } : item !== undefined && !mapEntry ? { file, item } : block !== undefined && !step ? { file, block } : null;
     mount(el, {
-      kind, value: got.value, voice, turns, draft: { file, path, block },
+      kind, value: got.value, voice, turns, other, draft: { file, path, block },
       onSave: (value, { as, by }) => (turned(as) ? call('turn', { file, item, value })
-        : call('save', { file, path, block, value, original: got.value, kind: block !== undefined && !step && as ? as : kind, by: by !== voice?.current ? by : undefined, byPath: el.dataset.by, step })),
+        : call('save', { file, path, block, value, original: got.value, kind: other && as ? as : kind, by: by !== voice?.current ? by : undefined, byPath: el.dataset.by, step })),
       onRemove: remove ? () => call('remove', remove) : block !== undefined ? () => call('save', { file, block, kind, value: '' }) : null,
       onMove: move ? (by) => call('move', { ...move, by }) : null,
       onOpen: entry ? () => go({ collection: page.collection, slug: item }) : mapEntry && el.closest('.graph, .list') ? () => go({ collection: page.collection, slug: el.closest('[data-id]').dataset.id }) : null,
@@ -325,56 +333,42 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     if (thought) $('.kinds', host)?.remove();
   }
 
-  /* "+" between two blocks of an entry */
-  const BLOCK = { paragraph: 'md', formula: 'math' };
-  async function insert(button) {
-    let host = button.closest('.insert');
-    const at = host.dataset.insert;
-    const last = host.classList.contains('open') && !host.dataset.opened;
-    if (open) {
-      const count = $$('[data-block]').length;
-      if (!(await open.finish())) return;
-      // At the end stays at the end, also when the text just saved became more blocks.
-      if (!host.isConnected) host = last ? $('.insert.open') : $$('[data-block]').length === count ? $(`.insert[data-insert="${at}"]`) : null;
-      if (!host) return;
-    }
-    const name = button.dataset.new;
-    const kind = BLOCK[name] ?? name;
-    const { file, insert: block } = host.dataset;
-    const field = document.createElement(kind === 'heading' ? 'h2' : ['quote', 'note', 'thought'].includes(kind) ? 'blockquote' : 'div');
-    if (kind === 'note') field.className = 'words by-me';
-    const row = make('div', { className: `row ${kind} new` });
-    row.append(field);
-    host.before(row);
-    mount(field, {
-      kind, value: '', turns: ['thought', 'md'].includes(kind) ? { current: kind, text: 'md' } : undefined, draft: { file, insert: block, name },
-      onSave: (value, { as }) => call('insert', { file, block, kind: as ?? kind, value }),
-      // Enter after a thought starts the next one, in the same place.
-      onNext: () => { const next = $$('.insert').find((i) => i.dataset.insert === String(Number(block) + 1)); if (next) openAt(next, 'thought'); },
-      onClose: () => { row.remove(); refresh(); },
+  /* An entry has two places to type: "md" at the end of the text, "thought" at the end of the notes. */
+  async function write(kind) {
+    if (open?.host.dataset.write === kind) return;
+    if (open && !(await open.finish())) return;
+    const host = $(`[data-write="${kind}"]`);
+    if (!host) return;
+    const file = fileOf(host);
+    mount(host, {
+      kind, value: '', hint: host.textContent, draft: { file, write: kind },
+      onSave: (value) => call('insert', { file, kind, value }),
+      // Enter after a note starts the next one.
+      onNext: kind === 'thought' ? () => write(kind) : null,
     });
   }
-  const spread = (host) => { host.classList.add('open'); host.dataset.opened = '1'; host.innerHTML = kindButtons(); };
-  const shut = (host) => {
-    host.classList.remove('open'); delete host.dataset.opened;
-    host.innerHTML = `<button type="button" class="plus" aria-label="${labels.insert}"></button>`;
-  };
-  const shutAll = () => $$('.insert[data-opened]').forEach(shut);
-  const openAt = (host, name) => {
-    if (!host.classList.contains('open')) spread(host);
-    return insert($(`[data-new="${name}"]`, host));
-  };
-  const startFirst = () => openAt($('.insert.open'), 'thought');
+  /** Nothing is written yet: the cursor stands where the text begins. */
+  const start = () => { if (editing() && !open && $('.entry') && !$('.prose:not(.private) [data-block]')) write('md'); };
+  /** Nothing would be lost by drawing the page again. */
+  const idle = () => !open || (open.host.dataset.write && !open.changed());
+  function redraw() {
+    const kind = open?.host.dataset.write;
+    open = null;
+    refresh();
+    if (kind) write(kind);
+  }
 
   /** Text that was being typed when the page was closed. */
   async function restore() {
     const draft = memory.get('draft');
     if (!draft || (store.get(draft.file) ?? null) === null) return;
     if (draft.page.slug !== page.slug) go(draft.page);
-    if (draft.name) { const host = $(`.insert[data-insert="${draft.insert}"]`) ?? $('.insert.open'); if (host) await openAt(host, draft.name); }
+    if (draft.write) await write(draft.write);
     else {
       const el = again({ dataset: { path: draft.path, block: draft.block }, fromFile: draft.file });
-      if (el) await edit(el);
+      const same = el && (page.collection === 'rl-academy' || (await call('source', draft)).value === draft.was);
+      // The text it belonged to is no longer there: keep it as a note.
+      if (same) await edit(el); else await write('thought');
     }
     open?.fill?.(draft);
   }
@@ -403,13 +397,16 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
         return;
       }
     }
+    const place = e.target.closest('[data-write]');
+    if (place) {
+      e.preventDefault();
+      if (!editing()) setEditing(true);
+      write(place.dataset.write);
+      return;
+    }
     if (!editing()) return;
-    if (e.target.closest('.plus')) { shutAll(); const host = e.target.closest('.insert'); spread(host); $('button', host).focus({ preventScroll: true }); return; }
-    const fresh = e.target.closest('[data-new]');
-    if (fresh) { insert(fresh); return; }
     const adder = e.target.closest('[data-add]');
     if (adder) { add(adder); return; }
-    shutAll();
     // The large formula is the result step: edit it where it stands.
     const headline = e.target.closest('[data-headline]');
     if (headline) {
@@ -426,8 +423,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     if (e.target.closest('input, textarea')) return;
     if (e.key === 'e' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); setEditing(!editing()); }
     if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey && editing()) { e.preventDefault(); undo(); }
-    if (e.key === 'Escape') shutAll();
-    if (e.key === 'Enter' && editing() && e.target.matches('[data-kind]')) { e.preventDefault(); e.target.click(); }
+    if (e.key === 'Enter' && e.target.matches('[data-kind], [data-write]')) { e.preventDefault(); e.target.click(); }
   });
 
   /* Moving a concept on the map: sideways only, because its row follows from what it uses */
@@ -457,7 +453,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     addEventListener('pointermove', move); addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
   });
   document.addEventListener('dragstart', (e) => { if (editing() && e.target.closest?.('.graph')) e.preventDefault(); });
-  addEventListener('beforeunload', (e) => { if (open || store.pending?.()) e.preventDefault(); });
+  addEventListener('beforeunload', (e) => { if (!idle() || store.pending?.()) e.preventDefault(); });
 
   return { go, refresh, setEditing, restore, stored, look, leave };
 }

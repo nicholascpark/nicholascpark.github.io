@@ -50,7 +50,9 @@ try {
     const tool = (t) => page.locator('.editor-tools .button', { hasText: new RegExp(`^${t}$`) });
     const type = (t) => page.locator('.editor textarea').fill(t);
     const kinds = () => page.$$eval('[data-block]', (e) => e.map((x) => `${x.dataset.kind}:${x.textContent.trim()}`));
-    const end = (k) => page.locator(`.insert.open [data-new="${k}"]`).last();
+    const field = (k) => page.locator(`[data-write="${k}"]`);
+    const ready = () => page.waitForFunction(() => document.activeElement?.closest('[data-write="md"]'));
+    const note = (t) => page.waitForFunction((v) => document.querySelector('[data-write="thought"] textarea')?.value === v, t ?? '');
     const shot = async (n, o) => { if (shots) await page.screenshot({ path: path.join(shots, `${name}-${n}.png`), ...o }); };
     const settled = () => page.waitForFunction(() => /^(Saved|Undone)/.test(document.querySelector('.editbar .message').textContent), null, { timeout: 9000 });
     const narrow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${page.url()} is wider than the screen`);
@@ -80,47 +82,45 @@ try {
     await press(page.locator('.sign-in .button').first());
     await page.locator('.entries .add').waitFor();
 
-    /* An entry: thoughts first, then text */
+    /* An entry: the cursor stands in the text; the notes are beside it */
     await press(page.locator('.entries .add'));
     await type('Test entry');
     await page.keyboard.press('Enter');
-    for (const t of ['first test thought', 'second test thought', 'third test thought']) {
-      await page.waitForFunction(() => document.querySelector('.editor.thought textarea')?.value === '');
-      await type(t);
-      await page.keyboard.press('Enter');
-    }
-    await page.waitForFunction(() => document.querySelector('.editor.thought textarea')?.value === '');
-    await page.keyboard.press('Enter');
+    await ready(); await shot('new'); await narrow();
+    await press(field('thought')); await note();
+    for (const t of ['first test note', 'second test note', 'third test note']) { await type(t); await page.keyboard.press('Enter'); await note(); }
+    await press(tool('Cancel'));
     await settled();
     assert.equal(github.messages(OPEN).length, 1, 'nothing public yet');
-    assert.match(github.files(HIDDEN)['writings/test-entry.md'], /third test thought/);
+    assert.match(github.files(HIDDEN)['writings/test-entry.md'], /third test note/);
     // The page is not published, so its address leads through the page for missing ones.
     await page.reload();
     await page.waitForFunction(() => document.querySelectorAll('[data-block]').length === 3);
     assert.match(page.url(), /\/writings\/test-entry\/$/);
+    await ready();
     await press(page.locator('[data-block="2"]')); await press(tool('Up')); await press(tool('Up')); await press(tool('Cancel'));
-    assert.equal((await kinds())[0], 'thought:third test thought');
-    await press(page.locator('[data-block="0"]')); await press(tool('Text')); await type('Written out, with $x^2$ and $5.'); await shot('turn'); await press(tool('Save'));
-    assert.match((await kinds())[0], /^md:Written out/);
-    await press(page.locator('.editbar [data-undo]')); assert.equal((await kinds())[0], 'thought:third test thought');
-    await press(page.locator('[data-block="0"]')); await press(tool('Text')); await press(tool('Save'));
-    await press(page.locator('[data-path=question]')); await type('Is this a test?'); await press(page.locator('[data-path=subtitle]')); await type('Under the title'); await press(tool('Save'));
-    for (const [k, t] of [['heading', 'Test heading'], ['paragraph', 'Text costs $5 to $10.'], ['note', 'Test note'], ['quote', 'Quoted'], ['formula', 'a=b']]) { await press(end(k)); await type(t); await press(tool('Save')); }
-    await press(page.locator('.insert .plus').nth(1)); await press(page.locator('.insert[data-opened] [data-new="paragraph"]')); await type('Between.'); await press(tool('Save'));
-    assert.equal((await kinds())[1], 'md:Between.');
-    await press(page.locator('[data-kind=math]')); await type('\\frac{'); await press(tool('Save')); assert.match(await page.locator('.editor .error').textContent(), /cannot read/); await press(tool('Cancel'));
+    assert.equal((await kinds())[0], 'thought:third test note');
+    // Everything can be typed in one go.
+    await press(field('md')); await type('# Test heading\n\nText costs $5 to $10.\n\n> Quoted\n\n$$a=b$$'); await shot('typing'); await press(tool('Save'));
+    assert.deepEqual((await kinds()).map((k) => k.split(':')[0]), ['heading', 'md', 'quote', 'math', 'thought', 'thought', 'thought']);
+    await press(page.locator('[data-block="0"]')); await type('Written out, with $x^2$ and $5.'); await shot('note-open'); await press(tool('Move to the text'));
+    assert.match((await kinds())[4], /^md:Written out/);
+    await press(page.locator('.editbar [data-undo]')); assert.equal((await kinds())[4], 'thought:third test note');
+    await press(page.locator('[data-block="4"]')); await type('Text costs $5 to $10.\n\nBetween.'); await press(tool('Save'));
+    assert.equal((await kinds())[2], 'md:Between.');
+    await press(page.locator('[data-kind=math]')); await type('$$\\frac{$$'); await press(tool('Save')); assert.match(await page.locator('.editor .error').textContent(), /cannot read/); await press(tool('Cancel'));
     const all = await kinds();
-    await press(page.locator('[data-block="1"]')); await press(tool('Remove')); await press(page.locator('.editbar [data-undo]')); assert.deepEqual(await kinds(), all);
+    await press(page.locator('[data-block="5"]')); await press(tool('Remove')); await press(page.locator('.editbar [data-undo]')); assert.deepEqual(await kinds(), all);
     await shot('entry-edit', { fullPage: true }); await narrow();
     await settled();
-    // Not public before it is published, and the question stays with me always.
+    // Not public before it is published, and the notes never are.
     assert.equal(github.messages(OPEN).length, 1);
     await press(page.locator('[data-act=publish]'));
     await page.waitForFunction(() => /^Public/.test(document.querySelector('.standing').textContent));
     await settled();
     assert.match(github.files(OPEN)[`${C}writings/test-entry.md`], /Between\./);
-    assert.doesNotMatch(JSON.stringify(files(OPEN)), /second test thought|THOUGHT|Is this a test/);
-    await press(page.locator('[data-block="1"]')); await type('Between, changed.'); await press(tool('Save'));
+    assert.doesNotMatch(JSON.stringify(files(OPEN)), /test note|THOUGHT/);
+    await press(page.locator('[data-block="5"]')); await type('Between, changed.'); await press(tool('Save'));
     assert.equal(await page.locator('.standing').textContent(), 'Public, newer changes are not');
     await shot('changed'); await narrow();
     await press(page.locator('[data-act=publish]'));
@@ -130,11 +130,11 @@ try {
     await page.waitForFunction(() => /^Saved/.test(document.querySelector('.editbar .message').textContent), null, { timeout: 9000 }).catch(() => {});
     await page.waitForTimeout(2500);
     assert.match(github.files(OPEN)[`${C}writings/test-entry.md`], /Between, changed/);
-    assert.doesNotMatch(JSON.stringify(files(OPEN)), /Is this a test/);
+    assert.doesNotMatch(JSON.stringify(files(OPEN)), /test note|THOUGHT/);
 
     /* Without a connection */
     github.fail = () => [0];
-    await press(page.locator('[data-block="1"]')); await type('Offline.'); await press(tool('Save'));
+    await press(page.locator('[data-block="5"]')); await type('Offline.'); await press(tool('Save'));
     await page.waitForFunction(() => /no connection/.test(document.querySelector('.editbar .message').textContent));
     await shot('offline'); await narrow();
     github.fail = null;
@@ -143,20 +143,24 @@ try {
     assert.doesNotMatch(github.files(OPEN)[`${C}writings/test-entry.md`], /Offline\./);
     /* The same text on two devices */
     github.change(HIDDEN, { 'writings/test-entry.md': github.files(HIDDEN)['writings/test-entry.md'].replace('Offline.', 'Theirs.') });
-    await press(page.locator('[data-block="1"]')); await type('Mine.'); await press(tool('Save'));
+    await press(page.locator('[data-block="5"]')); await type('Mine.'); await press(tool('Save'));
     const other = page.locator('.editbar [data-answer]', { hasText: 'Take the other' });
     await other.waitFor(); await shot('both'); await narrow(); await press(other);
-    await page.waitForFunction(() => document.querySelector('[data-block="1"]')?.textContent === 'Theirs.');
+    await page.waitForFunction(() => document.querySelector('[data-block="5"]')?.textContent === 'Theirs.');
     /* Typed, not saved, and the page closed */
-    await press(page.locator('[data-block="1"]')); await type('Half a sent');
+    await press(page.locator('[data-block="5"]')); await type('Half a sent');
     await page.reload();
     await page.waitForFunction(() => document.querySelector('.editor textarea')?.value === 'Half a sent');
     await press(tool('Cancel'));
+    // The text it belonged to changed meanwhile: what was typed becomes a note.
+    await page.evaluate(() => localStorage.setItem('notebook-draft:writings', JSON.stringify({ page: { collection: 'writings', slug: 'test-entry' }, file: 'writings/test-entry.md', block: '5', value: 'Not lost' })));
+    await page.reload();
+    await note('Not lost'); await press(tool('Cancel'));
 
     /* The list: order, remove, undo */
     await press(page.locator('.nav [data-list]'));
     await press(page.locator('.entries .add')); await type('Second'); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('.editor.thought textarea')); await press(tool('Cancel'));
+    await ready(); await press(tool('Cancel'));
     await press(page.locator('.nav [data-list]'));
     await shot('list-edit');
     const names = () => page.$$eval('.entries .name', (e) => e.map((x) => x.textContent.trim()));
@@ -176,9 +180,8 @@ try {
     await page.goto(`${at}/rl-projects/`);
     await page.locator('.entries .add').waitFor();
     await press(page.locator('.entries .add')); await type('Gridworld'); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('.editor.thought textarea')); await press(tool('Cancel'));
-    assert.equal(await page.locator('.opening').count(), 0);
-    await press(end('formula')); await type('r = 1'); await press(tool('Save')); await shot('project-edit'); await narrow();
+    await ready(); await press(tool('Cancel'));
+    await press(field('md')); await type('$$r = 1$$'); await press(tool('Save')); await shot('project-edit'); await narrow();
     await settled();
     assert.equal(github.files(OPEN)[`${C}rl-projects/gridworld.md`], undefined);
     assert.match(github.files(HIDDEN)['rl-projects/gridworld.md'], /r = 1/);

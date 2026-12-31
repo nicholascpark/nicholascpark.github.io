@@ -8,20 +8,20 @@ import { toHtml } from 'hast-util-to-html';
 import { visit } from 'unist-util-visit';
 import { renderMath } from '../lib/math.mjs';
 
-export const MARK = /^\s*\[!(note|thought)\][ \t]*\n?/i;
+export const MARK = /^\s*\[!thought\][ \t]*\n?/i;
 
 export const parseBody = (body) => unified().use(remarkParse).use(remarkMath).parse(body);
 export const blocks = (tree) => tree.children;
 
-/** math, heading, md, quote, and two quotes with a mark: [!NOTE] stands in the margin, [!THOUGHT] is only for me */
+/** math, heading, md, quote, and a quote with the mark [!THOUGHT]: a private note */
 export function blockKind(node) {
   if (node.type === 'math' || node.type === 'heading') return node.type;
   if (node.type !== 'blockquote') return 'md';
   const first = node.children[0]?.children?.[0];
-  return (first?.type === 'text' && MARK.exec(`${first.value}\n`)?.[1].toLowerCase()) || 'quote';
+  return first?.type === 'text' && MARK.test(`${first.value}\n`) ? 'thought' : 'quote';
 }
 
-/** The text of an entry without my thoughts: what others get to read. */
+/** The text of an entry without my private notes: what others get to read. */
 export function publicBody(body) {
   return blocks(parseBody(body)).filter((node) => blockKind(node) !== 'thought')
     .map((node) => body.slice(node.position.start.offset, node.position.end.offset)).join('\n\n');

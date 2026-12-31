@@ -32,14 +32,12 @@ controls:
   undo: Undo
   undone: Undone.
   empty: empty
-  insert: Insert here
   entry: entry
   notWritten: no derivation yet
   onlyMe: only you
   notPublic: not public yet
   isPublic: public
   changed: public, newer changes are not
-  always: Always private
   publish: Publish
   publishChanges: Publish changes
   unpublish: Unpublish
@@ -55,14 +53,9 @@ signIn:
   how: 'on GitHub: only the repositories nicholascpark.github.io and notebooks-private, with Contents set to read and write.'
   signedOut: Sign in to see your unfinished work.
   kept: It is forgotten when this tab closes.
-fields:
-  subtitle: subtitle
-  question: Question
-  thesis: Thesis
-blocks:
-  thought: thought
-  paragraph: paragraph
-  heading: heading
-  quote: quote
-  formula: formula
-  note: note
+entry:
+  write: Write here
+  note: Add a private note
+  notes: Private notes, never public
+  toText: Move to the text
+  toNotes: Move to the notes

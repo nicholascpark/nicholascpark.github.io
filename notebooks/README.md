@@ -6,13 +6,18 @@ the same editor. Everyone can read them. Only the owner can change them, and Git
 ## Writing
 
 Press Edit (or `e`) on a notebook page and sign in with a key. Then click any text to change it.
-`+` adds an entry, a thought, a paragraph, a heading, a quote, a formula, or a note. Undo is `⌘Z`.
+Undo is `⌘Z`. An entry has two places to type:
 
-- A **thought** is only for the owner. Turn it into text when it is ready.
+- **Write here**: the text. A new paragraph is an empty line; `# heading`, `> quote`, `$math$` and
+  `$$formula$$` are typed as such.
+- **Private notes**: beside the text, or below it on a phone. They are never published. A note can be
+  moved to the text, and text to the notes.
+
+What is public:
+
 - An **entry** is only for the owner until Publish is pressed. Later changes wait for "Publish changes".
   Unpublish takes it off the site; the public repository's history still has it.
-- Only the title, the subtitle and the text are published. The question, the thesis and thoughts are
-  always private, and marked so on the page.
+- Only the title, the subtitle and the text are published.
 - **RL Academy** has no Publish: a change to a public concept is on the site about a minute later.
   A new concept is public once it has a formula.
 - Every change is saved to GitHub at once. Without a connection it is kept in the browser until
@@ -32,8 +37,7 @@ Settings → Developer settings.
 written. RL Academy is in `content/rl-academy/`; only its thoughts and unfinished concepts are in the
 private repository (`src/private.mjs`).
 
-In an entry, a quote that starts with `[!NOTE]` stands in the margin, and one that starts with
-`[!THOUGHT]` is a thought.
+In an entry, a quote that starts with `[!THOUGHT]` is a private note.
 
 ## Code
 

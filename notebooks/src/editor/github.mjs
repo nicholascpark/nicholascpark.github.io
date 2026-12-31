@@ -20,7 +20,7 @@ export function repository({ name, branch = 'main', folder = '', first, key, fet
     throw new GitHubError(answer.status, {
       401: 'GitHub does not accept this key. It may have expired.',
       403: `This key may not do this in ${name}. ${message ?? ''}`,
-      404: `This key cannot open ${name}.`,
+      404: !message || message === 'Not Found' ? `This key cannot open ${name}. Add it to the key's repositories on GitHub.` : `GitHub, about ${name}: ${message}`,
     }[answer.status] ?? `GitHub: ${message ?? answer.status}`);
   };
   const text = async (sha) => {
@@ -33,7 +33,8 @@ export function repository({ name, branch = 'main', folder = '', first, key, fet
     async head() {
       try { return (await api(`git/ref/heads/${branch}`)).object.sha; } catch (e) {
         if (e.status !== 409 || !first) throw e;
-        return (await api('contents/README.md', { method: 'PUT', body: { message: 'Start', content: btoa(first), branch } })).commit.sha;
+        // An empty repository has no branch yet, so none is named: GitHub makes the default one.
+        return (await api('contents/README.md', { method: 'PUT', body: { message: 'Start', content: btoa(first) } })).commit.sha;
       }
     },
 

@@ -19,23 +19,25 @@ export const kindButtons = () => KINDS.map((k) => `<button type="button" class="
 
 /** Others see an entry once it has text. Thoughts alone are only for me. */
 const isPublic = (e) => publicBody(e.body).trim() !== '';
-const visible = (collection, edit) => entries(collection).filter((e) => edit || isPublic(e));
+const visible = (collection, all) => entries(collection).filter((e) => all || isPublic(e));
 
-function listPage(collection, { base, edit }) {
+function listPage(collection, { base, edit, mine }) {
   const s = site();
   const add = edit ? `<button type="button" class="add" data-add="${collection}" data-file="${collection}.yaml">${esc(s.controls.entry)}</button>` : '';
-  return `<article class="entries"><h1>${esc(s.collections[collection])}</h1>${add}<ul class="list">${visible(collection, edit).map((e) => `
+  return `<article class="entries"><h1>${esc(s.collections[collection])}</h1>${add}<ul class="list">${visible(collection, edit || mine).map((e) => `
     <li><a class="node written" href="${base}/${e.slug}/" data-entry="${e.slug}"><span class="name">${E({ file: e.file, path: 'title', value: e.title, edit, item: e.slug })}</span></a>${e.subtitle ? `
       <span class="subtitle">${esc(e.subtitle)}</span>` : ''}
       <span class="uses">${formatDate(e.created)}${isPublic(e) ? '' : `, ${esc(s.controls.onlyMe)}`}</span></li>`).join('')}</ul></article>`;
 }
 
-function entryPage(collection, slug, { edit }) {
+function entryPage(collection, slug, { edit, mine }) {
   const e = entry(collection, slug);
   if (!e) return null;
+  // Signed in, I see an unfinished entry whole. A finished one is shown as others read it, until I edit it.
+  const whole = edit || (mine && !isPublic(e));
   // Notes stand in the margin, beside the block they follow.
   const rows = [];
-  blocks(parseBody(edit ? e.body : publicBody(e.body))).forEach((node, i) => {
+  blocks(parseBody(whole ? e.body : publicBody(e.body))).forEach((node, i) => {
     const kind = blockKind(node);
     const html = renderBlock(node, edit ? { 'data-block': String(i), 'data-kind': kind } : {});
     if (kind !== 'note' || !rows.length) rows.push({ main: '', notes: [], kind });

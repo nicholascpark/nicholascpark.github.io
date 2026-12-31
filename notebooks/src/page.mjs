@@ -5,6 +5,8 @@ import { escapeHtml as esc } from './entries/markdown.mjs';
 import { renderMain, renderNav, renderFoot, mainClass, pageTitle, description } from './notebooks.mjs';
 
 const THEME = "try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='light'?'light':'dark'}catch{}";
+// Remembers a press on Edit until the script that answers it has loaded.
+const EARLY = "addEventListener('click',(e)=>{if(e.target.closest('[data-edit-toggle]'))window.wantsEdit=true})";
 const hash = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 /** Only our own scripts run, and they can reach only this site and GitHub: the owner signs in here. */
 const policy = (...scripts) => `default-src 'none'; script-src 'self' ${scripts.map(hash).join(' ')}; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; base-uri 'none'; form-action 'none'`;
@@ -29,9 +31,10 @@ const head = ({ title, text, address, indexed = true, assets, scripts = [] }) =>
 export function notebookPage(page, { origin, assets }) {
   const base = `/${page.collection}`;
   return `<!DOCTYPE html>
-<html lang="en" data-theme="dark" data-base="${base}" data-editor="${assets.editor}">
+<html lang="en" data-theme="dark" data-base="${base}" data-editor="${assets.editor}" data-signed-out="${esc(site().signIn.signedOut)}">
 <head>
-${head({ title: pageTitle(page), text: description(page), address: `${origin}${base}/${page.slug ? `${page.slug}/` : ''}`, assets })}
+${head({ title: pageTitle(page), text: description(page), address: `${origin}${base}/${page.slug ? `${page.slug}/` : ''}`, assets, scripts: [EARLY] })}
+<script>${EARLY}</script>
 <script type="module" src="${assets.site}"></script>
 </head>
 <body>

@@ -152,7 +152,15 @@ const edit = (asked) => {
 };
 const signedIn = () => { try { return sessionStorage.getItem('notebook-key'); } catch { return null; } };
 if (root.dataset.editor) {
-  if (signedIn()) edit(false);
+  if (window.wantsEdit) edit(true); // pressed before this file was here
+  else if (signedIn()) edit(false);
+  else if (store.get('notebook-owner') && location.pathname === `${base}/`) {
+    // On a device where I have signed in before: what is only for me is not shown yet.
+    const line = document.createElement('p');
+    line.append(Object.assign(document.createElement('button'), { type: 'button', className: 'button sign-in-line', textContent: root.dataset.signedOut }));
+    line.firstChild.dataset.editToggle = '';
+    $('main').prepend(line);
+  }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-edit-toggle]')) edit(true); });
   document.addEventListener('keydown', (e) => {
     if (window.notebook.editor || e.key !== 'e' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea')) return;

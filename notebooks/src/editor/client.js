@@ -31,7 +31,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
 
   /* Drawing the page */
   function refresh() {
-    const html = renderMain(page, { base, edit: editing() });
+    const html = renderMain(page, { base, edit: editing(), mine: true });
     if (html === null) { go({ collection: page.collection }); return; }
     const main = $('main');
     main.innerHTML = html;
@@ -41,7 +41,7 @@ export function startEditor({ store, memory, page, base, address, signIn }) {
     if (page.slug) list.removeAttribute('aria-current'); else list.setAttribute('aria-current', 'page');
     if (editing()) $$('[data-kind]').forEach((el) => { el.tabIndex = 0; });
     undoButton.hidden = !editing() || !actions.canUndo();
-    window.notebook?.redrawn(() => searchIndex(page.collection, editing()));
+    window.notebook?.redrawn(() => searchIndex(page.collection, true));
   }
   function go(next) {
     page = next;

@@ -12,9 +12,9 @@ const cls = (...names) => { const c = names.flat().filter(Boolean).join(' '); re
 const each = (list, fn) => (list ?? []).map(fn).join('');
 
 /** Everything the parts of a page need: what is edited, the graph, the symbols. */
-function tools({ base, edit }) {
+function tools({ base, edit, mine }) {
   // A concept I am still working out is only for me.
-  const g = graph(map().filter((m) => edit || !m.private));
+  const g = graph(map().filter((m) => edit || mine || !m.private));
   const symbols = allSymbols();
   const t = texts();
   const c = site().controls;

@@ -10,7 +10,7 @@ import { requests as academyRequests } from './academy/actions.mjs';
 const writing = { ...entries, requests: entryRequests };
 export const NOTEBOOKS = { 'rl-academy': { ...academy, requests: academyRequests }, writings: writing, 'rl-projects': writing };
 
-/** options: base (address of the notebook), edit */
+/** options: base (address of the notebook), edit, mine (I am signed in, so what is only for me is there too) */
 export const renderMain = (page, options) => NOTEBOOKS[page.collection].render(page, options);
 export const mainClass = (page) => NOTEBOOKS[page.collection].mainClass(page);
 /** The addresses of the pages others can read, without the list itself. */

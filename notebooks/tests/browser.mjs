@@ -153,9 +153,14 @@ try {
     await page.goBack(); await page.locator('[data-block]').first().waitFor({ timeout: 3000 }).catch(() => {});
     await page.goto(`${at}/writings/`); await page.locator('.entries .add').waitFor();
 
-    /* RL Environments & Projects: signed in already */
+    /* Signed in but not editing: unfinished entries are still there */
+    await press(edit); assert.deepEqual(await names(), ['Test entry', 'Second']); await shot('list-signed-in');
+    await page.goto(`${at}/writings/`); await page.waitForFunction(() => document.querySelectorAll('.entries .name').length === 2);
+    await press(edit);
+
+    /* RL Environments & Projects: signed in and editing already */
     await page.goto(`${at}/rl-projects/`);
-    await press(edit); await page.locator('.entries .add').waitFor();
+    await page.locator('.entries .add').waitFor();
     await press(page.locator('.entries .add')); await type('Gridworld'); await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.editor.thought textarea')); await press(tool('Cancel'));
     assert.equal(await page.locator('.opening').count(), 0);
@@ -165,7 +170,7 @@ try {
 
     /* RL Academy */
     await page.goto(`${at}/rl-academy/`);
-    await press(edit); await page.waitForFunction(() => document.documentElement.classList.contains('editing'));
+    await page.waitForFunction(() => document.documentElement.classList.contains('editing'));
     await shot('academy-map-edit'); await narrow();
     const where = name === 'phone' ? '.map .list' : '.graph';
     const concept = page.locator(`${where} [data-id="td-error"] [data-kind]`);
@@ -193,6 +198,14 @@ try {
     const changed = Object.keys(github.files(OPEN)).filter((f) => f.includes('rl-academy') && github.files(OPEN)[f].replace(/^updated: .*$/m, '') !== start[f].replace(/^updated: .*$/m, ''));
     assert.deepEqual(changed, []);
     await press(edit); assert.equal(await page.locator('.thoughts').isVisible().catch(() => false), false);
+
+    /* A new tab on the same device is signed out, and says so */
+    const later = await context.newPage();
+    await later.goto(`${at}/writings/`, { waitUntil: 'commit' });
+    await later.locator('.nav [data-edit-toggle]').click(); // at once, before the script has loaded
+    await later.locator('.sign-in [type=password]').waitFor({ timeout: 6000 });
+    assert.match(await later.locator('main').innerText(), /unfinished work/);
+    if (shots) await later.screenshot({ path: path.join(shots, `${name}-later.png`) });
 
     assert.deepEqual(wrong, []);
     } catch (e) { await shot('failed'); console.error(name, page.url(), wrong, await page.locator('.editbar').innerText().catch(() => '')); throw e; }

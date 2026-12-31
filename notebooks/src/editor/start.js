@@ -80,10 +80,13 @@ const address = ({ slug }) => {
 };
 
 function launch(edit) {
+  // Whether I am editing holds for all notebooks in this tab; the rest belongs to one.
+  const place = (name) => (name === 'editing' ? 'notebook-editing' : `notebook-${name}:${collection}`);
   const memory = {
-    get: (name) => (name === 'draft' ? browser : tab).get(`notebook-${name}:${collection}`),
-    set: (name, value) => (name === 'draft' ? browser : tab).set(`notebook-${name}:${collection}`, value),
+    get: (name) => (name === 'draft' ? browser : tab).get(place(name)),
+    set: (name, value) => (name === 'draft' ? browser : tab).set(place(name), value),
   };
+  browser.set('notebook-owner', true);
   window.notebook.editor = true;
   const page = here();
   if (new URLSearchParams(location.search).has('open')) history.replaceState(null, '', `${base}/${page.slug}/`);

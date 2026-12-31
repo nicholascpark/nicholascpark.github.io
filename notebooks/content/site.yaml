@@ -46,6 +46,7 @@ signIn:
   enter: Sign in
   make: Make a key
   how: 'on GitHub: only the repositories nicholascpark.github.io and notebooks-private, with Contents set to read and write.'
+  signedOut: Sign in to see your unfinished work.
   kept: It is forgotten when this tab closes.
 fields:
   subtitle: subtitle

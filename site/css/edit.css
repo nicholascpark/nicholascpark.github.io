@@ -52,6 +52,46 @@
   margin-top: 0.35rem;
 }
 
+/* --- Blocks of text. The tools use the space between blocks, so nothing jumps. --- */
+
+.blocks .block > .in-place {
+  border-bottom-color: transparent;
+}
+
+.blocks .block > .in-place:focus {
+  border-bottom-color: var(--color-gold);
+}
+
+.block.heading > .in-place {
+  font-size: 1.3em;
+  font-weight: 500;
+}
+
+.block.quote > .in-place {
+  padding-left: 1rem;
+  font-style: italic;
+  border-left: 1px solid var(--color-gold);
+}
+
+.block-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  min-height: 2.1rem;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.block:focus-within > .block-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.undo {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
 /* --- Buttons: plain words, as in the notebook --- */
 
 .edit-button,
@@ -154,13 +194,6 @@ article input.page-date {
 
 .editing .opening > div + .opening-label {
   margin-top: calc(var(--spacing-unit) * 1.25);
-}
-
-article .writing-prose .in-place,
-article .writing-prose .in-place:hover,
-article .writing-prose .in-place:focus {
-  min-height: 50vh;
-  border: 0;
 }
 
 /* --- The notebook behind a piece --- */

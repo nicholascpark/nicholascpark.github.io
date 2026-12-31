@@ -527,6 +527,18 @@ button:focus-visible {
   text-wrap: balance;
 }
 
+.edit-link {
+  font-size: 0.82rem;
+  color: var(--color-gold);
+  text-decoration: none;
+}
+
+.section > .edit-link {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.4rem 0;
+}
+
 .page-link {
   margin-top: 0.3rem;
   font-size: 0.84rem;

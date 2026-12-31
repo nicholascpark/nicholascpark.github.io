@@ -194,7 +194,14 @@
         if (!repo.permissions || !repo.permissions.push) {
           throw new Error('This GitHub account cannot edit this site.');
         }
-        await openList();
+        // Shows this browser the Edit links on the site. It is not the token.
+        try { localStorage.setItem('editor', 'yes'); } catch (e) { /* the links stay hidden */ }
+        const target = decodeURIComponent(location.hash.slice(1));
+        const [, fresh, folder] = /^(new\/)?([a-z-]+)(?:\/[a-z0-9-]+\.md)?$/.exec(target) || [];
+        if (folder in COLLECTIONS && (fresh || target.endsWith('.md'))) {
+          await openWriting(fresh ? `${target}/${Date.now()}` : target);
+        } else await openList();
+        history.replaceState(null, '', location.pathname);
         document.documentElement.classList.add('editing');
       } catch (error) {
         token = '';
@@ -288,6 +295,26 @@
     return title.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
       .replace(/</g, ' less than ').replace(/>/g, ' more than ')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  /** Splits Markdown at blank lines, keeping code blocks whole. */
+  function splitBlocks(text) {
+    const blocks = [];
+    let open = false;
+    let fence = '';
+    text.split('\n').forEach((line) => {
+      const [, mark] = /^[ \0]{0,4}(```|~~~)/.exec(line) || [];
+      if (mark && (!fence || fence === mark)) fence = fence ? '' : mark;
+      if (!line.trim() && !fence) open = false;
+      else if (open) blocks[blocks.length - 1] += `\n${line}`;
+      else open = blocks.push(line) > 0;
+    });
+    return blocks;
+  }
+
+  function kindOf(block) {
+    if (/^#{1,6}\s/.test(block)) return 'heading';
+    return block.startsWith('>') ? 'quote' : 'text';
   }
 
   function formatDate(date) {
@@ -534,6 +561,110 @@
 
     /* The page side */
 
+    /** The text as blocks that can be inserted, moved, and deleted where they stand. */
+    function blockEditor() {
+      const node = el('div', 'writing-prose blocks');
+      const blocks = splitBlocks(data.body);
+      if (!blocks.length) blocks.push('');
+      let deleted = null;
+
+      const save = () => {
+        data.body = blocks.filter((block) => block.trim()).join('\n\n');
+        keepPage();
+      };
+      const redraw = (index, caret) => {
+        save();
+        draw();
+        const target = node.querySelectorAll('textarea')[Math.min(index, blocks.length - 1)];
+        target.focus();
+        target.setSelectionRange(caret ?? target.value.length, caret ?? target.value.length);
+        // Clear of the bar along the bottom, tools included.
+        if (target.parentNode.getBoundingClientRect().bottom > window.innerHeight - 90) {
+          target.parentNode.scrollIntoView({ block: 'center' });
+        }
+      };
+      const move = (from, to) => {
+        deleted = null;
+        blocks.splice(to, 0, ...blocks.splice(from, 1));
+        redraw(to);
+      };
+      const insert = (index, text) => {
+        deleted = null;
+        blocks.splice(index, 0, text);
+        redraw(index);
+      };
+
+      function drawBlock(text, i) {
+        const item = el('div', `block ${kindOf(text)}`);
+        const area = textBox('Text', text, {
+          placeholder: blocks.length === 1 ? 'Write here' : 'Text',
+          onInput(value) {
+            if (area.replaced) return; // late events from a box that was split
+            // A blank line starts a new block. \0 marks where the cursor is.
+            const at = area.selectionStart;
+            const parts = splitBlocks(`${value.slice(0, at)}\0${value.slice(at)}`);
+            const current = parts.findIndex((part) => part.includes('\0'));
+            const caret = parts[current].indexOf('\0');
+            parts[current] = parts[current].replace('\0', '');
+            if (parts.length > 1) {
+              area.replaced = true;
+              deleted = null;
+              blocks.splice(i, 1, ...parts);
+              redraw(i + current, caret);
+              return;
+            }
+            blocks[i] = value;
+            item.className = `block ${kindOf(value)}`;
+            save();
+          },
+        });
+        area.addEventListener('keydown', (event) => {
+          if (event.key !== 'Backspace' || i === 0 || area.selectionStart || area.selectionEnd) return;
+          event.preventDefault();
+          deleted = null;
+          const caret = blocks[i - 1].length;
+          blocks.splice(i - 1, 2, blocks[i - 1] + blocks[i]);
+          redraw(i - 1, caret);
+        });
+
+        const tools = el('div', 'block-tools');
+        // Keep the cursor in the text, so the tools stay while they are clicked.
+        tools.addEventListener('mousedown', (event) => event.preventDefault());
+        const up = button('Up', () => move(i, i - 1));
+        const down = button('Down', () => move(i, i + 1));
+        up.disabled = i === 0;
+        down.disabled = i === blocks.length - 1;
+        tools.append(
+          button('Text', () => insert(i + 1, ''), 'add'),
+          button('Heading', () => insert(i + 1, '## '), 'add'),
+          button('Quote', () => insert(i + 1, '> '), 'add'),
+          up, down,
+          button('Delete text', () => {
+            deleted = { index: i, text: blocks[i] };
+            blocks.splice(i, 1);
+            if (!blocks.length) blocks.push('');
+            redraw(Math.max(i - 1, 0));
+          })
+        );
+        item.append(area, tools);
+        return item;
+      }
+
+      function draw() {
+        node.replaceChildren(...blocks.map(drawBlock));
+        if (!deleted || !deleted.text.trim()) return;
+        const { index, text } = deleted;
+        const undo = button('Undo delete', () => {
+          if (blocks.length === 1 && !blocks[0].trim()) blocks.pop();
+          insert(index, text);
+        }, 'edit-button undo');
+        node.insertBefore(undo, node.children[index] || null);
+      }
+
+      draw();
+      return node;
+    }
+
     function showPage() {
       const publish = button('Publish', () => bar.run('Publishing…', async () => {
         const result = { ...data };
@@ -600,13 +731,12 @@
         text.append(box(`${label} (optional)`, key, { oneLine: true }));
         opening.append(elText('p', label, 'opening-label'), text);
       });
-      const body = el('div', 'writing-prose');
-      body.append(box('Write here', 'body'));
+      const body = blockEditor();
       const article = document.createElement('article');
       const link = el('div', 'page-link');
       if (!hasNotebook) link.append(box('Link to the code or demo (optional)', 'link', { oneLine: true }));
       article.append(titleBox(), subtitle, date, address, link, opening, createSectionDivider(), body, elText('p',
-        'Markdown: *italic*, **bold**, [link](https://…), ## heading, > quote. A blank line starts a new paragraph.', 'hint'));
+        'Markdown: *italic*, **bold**, [link](https://…), ## heading, > quote. Press Enter twice to start a new block.', 'hint'));
 
       place(article, bar);
       onChange();

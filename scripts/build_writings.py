@@ -105,8 +105,6 @@ def render_all(root=ROOT):
         public = ("url", "title", "date", "dateLabel", "description")
         listing = [{key: piece[key] for key in public} for piece in pieces]
         files[f"{folder}/index.json"] = json.dumps(listing, ensure_ascii=False, indent=2) + "\n"
-        if not pieces:
-            continue
         page = {**shared, "folder": folder, "collection": title, "about": about}
         files[f"{folder}/index.html"] = template.render(page, writing=None, writings=pieces)
         for piece in pieces:

@@ -105,6 +105,11 @@ document.documentElement.classList.add('is-loading');
 (async function () {
   const root = document.getElementById('root');
   if ('static' in root.dataset) {
+    if (root.dataset.edit && isOwner()) {
+      const separator = elText('span', '\u00b7', 'separator');
+      separator.setAttribute('aria-hidden', 'true');
+      root.querySelector('.links-row').append(separator, editLink(root.dataset.edit));
+    }
     root.querySelector('.site-header').appendChild(createThemeToggle());
     document.documentElement.classList.remove('is-loading');
     return;
@@ -117,8 +122,8 @@ document.documentElement.classList.add('is-loading');
     const [nicholas, projects, writings] = await Promise.all([
       fetchJson('site/profile.json'),
       // The rest of the page stands without these lists.
-      fetchJson('rl-projects/index.json').catch(() => []),
-      fetchJson('writings/index.json').catch(() => []),
+      fetchJson('rl-projects/index.json').catch(() => null),
+      fetchJson('writings/index.json').catch(() => null),
     ]);
     const siteContent = nicholas;
     document.title = nicholas.name;
@@ -129,8 +134,12 @@ document.documentElement.classList.add('is-loading');
       createSectionDivider(), renderAbout(siteContent),
       createSectionDivider(), renderProjects(nicholas)
     );
-    if (projects.length > 0) main.append(createSectionDivider(), renderPieces('rl-projects', projects));
-    if (writings.length > 0) main.append(createSectionDivider(), renderPieces('writings', writings));
+    Object.entries({ 'rl-projects': projects, writings }).forEach(([folder, pieces]) => {
+      if (!pieces) return;
+      const section = renderPieces(folder, pieces);
+      if (isOwner()) section.append(editLink(`new/${folder}`));
+      main.append(createSectionDivider(), section);
+    });
     main.append(createSectionDivider(), renderInterests(nicholas));
     root.replaceChildren(renderHeader(nicholas), main, renderFooter(nicholas));
 
@@ -349,6 +358,20 @@ const COLLECTIONS = {
 };
 const RECENT_PIECES = 5;
 
+// The editor leaves this mark in the owner's browser. It only shows shortcuts:
+// changing anything still takes the token, and GitHub's permission.
+function isOwner() {
+  try { return localStorage.getItem('editor') === 'yes'; } catch (e) { return false; }
+}
+
+/** A shortcut into the editor: a file to open, or new/<folder>. */
+function editLink(target) {
+  const labels = { 'new/writings': '+ New piece', 'new/rl-projects': '+ New project' };
+  const link = elText('a', labels[target] || 'Edit', 'edit-link');
+  link.href = `/edit/#${target}`;
+  return link;
+}
+
 function renderPieces(folder, pieces, limit = RECENT_PIECES) {
   const section = el('section', 'section reveal');
   section.appendChild(elText('h2', COLLECTIONS[folder], 'section-title'));
@@ -376,7 +399,7 @@ function renderPieces(folder, pieces, limit = RECENT_PIECES) {
     list.appendChild(li);
   });
 
-  section.appendChild(list);
+  section.appendChild(pieces.length ? list : elText('p', 'Nothing published yet.', 'writing-description'));
 
   if (pieces.length > limit) {
     const all = elText('a', 'See all', 'writings-all');

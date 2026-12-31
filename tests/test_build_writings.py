@@ -23,7 +23,11 @@ class BuildWritingsTests(unittest.TestCase):
         return root
 
     def test_no_writings_leaves_only_an_empty_list(self):
-        self.assertEqual(render_all(self.make_site()), {"writings/index.json": "[]\n", "rl-projects/index.json": "[]\n"})
+        files = render_all(self.make_site())
+        self.assertEqual(set(files), {f"{folder}/{page}" for folder in ("writings", "rl-projects")
+                                      for page in ("index.json", "index.html")})
+        self.assertEqual(files["writings/index.json"], "[]\n")
+        self.assertIn("Nothing published yet.", files["writings/index.html"])
 
     def test_pages_are_listed_newest_first_and_titles_are_escaped(self):
         files = render_all(self.make_site(

@@ -48,6 +48,9 @@ chosen anyway. The page is what gets published. Text moves from the notebook to 
 page only through "Put on the page", and the notebook is never sent to GitHub.
 RL projects have the page side only.
 
+On the page, text is edited in blocks that can be inserted, moved, and deleted. After
+the first sign-in, that browser also shows Edit and New links on the site itself.
+
 Notebooks and unpublished text stay in that browser, not in the repository. Browsers
 can clear them (Safari may after a week without a visit), so download a copy of any
 notebook worth keeping. Images are added in the repository instead.
@@ -105,8 +108,7 @@ came of it), shown at the top of the page.
    built pages together. CI fails on other branches if they do not match; on `main`
    it rebuilds and commits them, which is how pieces from `/edit/` get their pages.
 
-The homepage lists the five latest pieces and `/writings/` lists all of them. With
-no pieces, neither appears. The question and thesis open the page, above the text.
+The homepage lists the five latest pieces and `/writings/` lists all of them. The question and thesis open the page, above the text.
 Quote a field that contains a colon or starts with a quotation mark. Footnotes, tables,
 code blocks, and quotes work; LaTeX math does not. Put images in `writings/<name>/`
 and reference them by file name, for example `![A diagram](diagram.png)`. Renaming

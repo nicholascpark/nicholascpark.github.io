@@ -37,7 +37,7 @@
   <noscript><link href="{{ fonts }}" rel="stylesheet"></noscript>
 </head>
 <body>
-  <div id="root" data-static>
+  <div id="root" data-static data-edit="{{ folder ~ "/" ~ writing.slug ~ ".md" if writing else "new/" ~ folder }}">
     <header class="site-header page-header">
       <nav class="links-row" aria-label="Site">
         <a href="/">{{ name }}</a>
@@ -81,6 +81,9 @@
       </article>
 {% else %}
       <h1 class="page-title">{{ title }}</h1>
+{% if not writings %}
+      <p class="writing-description">Nothing published yet.</p>
+{% else %}
       <ul class="writings-list" role="list">
 {% for item in writings %}
         <li>
@@ -92,6 +95,7 @@
         </li>
 {% endfor %}
       </ul>
+{% endif %}
 {% endif %}
     </main>
     <footer class="site-footer">

@@ -1,6 +1,6 @@
 /**
- * Site renderer: reads the explicitly public site/profile.json and the lists in COLLECTIONS.
- * Essay pages arrive already rendered and only take the theme toggle from here.
+ * Homepage renderer: reads the explicitly public site/profile.json.
+ * The notebooks it links to are built from notebooks/. /edit/ only takes the theme toggle from here.
  * Private resume sources and generated drafts are never fetched by the browser.
  */
 
@@ -114,12 +114,7 @@ document.documentElement.classList.add('is-loading');
   root.innerHTML = root.querySelector('noscript').textContent;
 
   try {
-    const [nicholas, projects, writings] = await Promise.all([
-      fetchJson('site/profile.json'),
-      // The rest of the page stands without these lists.
-      fetchJson('rl-projects/index.json').catch(() => []),
-      fetchJson('writings/index.json').catch(() => []),
-    ]);
+    const nicholas = await fetchJson('site/profile.json');
     const siteContent = nicholas;
     document.title = nicholas.name;
     document.querySelector('meta[name="description"]').setAttribute('content', nicholas.description);
@@ -127,11 +122,9 @@ document.documentElement.classList.add('is-loading');
     const main = document.createElement('main');
     main.append(
       createSectionDivider(), renderAbout(siteContent),
-      createSectionDivider(), renderProjects(nicholas)
+      createSectionDivider(), renderProjects(nicholas),
+      createSectionDivider(), renderInterests(nicholas)
     );
-    if (projects.length > 0) main.append(createSectionDivider(), renderPieces('rl-projects', projects));
-    if (writings.length > 0) main.append(createSectionDivider(), renderPieces('writings', writings));
-    main.append(createSectionDivider(), renderInterests(nicholas));
     root.replaceChildren(renderHeader(nicholas), main, renderFooter(nicholas));
 
     // Scroll-triggered reveals
@@ -188,9 +181,9 @@ function renderHeader(profile) {
   });
   header.appendChild(tagline);
 
-  // Links row
-  const links = el('nav', 'links-row');
-  links.setAttribute('aria-label', 'Contact and profiles');
+  const notebooks = profile.notebooks.map((n) => ({ label: n.name, url: n.url, sameSite: true }));
+  header.appendChild(renderLinks('Notebooks', notebooks, 'links-row notebooks-row'));
+
   const linkData = [
     { label: 'GitHub', url: profile.links.github },
     { label: 'LinkedIn', url: profile.links.linkedin },
@@ -201,10 +194,16 @@ function renderHeader(profile) {
   if (profile.ventures && profile.ventures.length > 0 && profile.ventures[0].url) {
     linkData.push({ label: 'Venture', url: profile.ventures[0].url });
   }
-  if (profile.links.academy) {
-    linkData.push({ label: 'RL Academy', url: profile.links.academy, sameSite: true });
-  }
+  header.appendChild(renderLinks('Contact and profiles', linkData, 'links-row'));
 
+  header.appendChild(createThemeToggle());
+
+  return header;
+}
+
+function renderLinks(name, linkData, className) {
+  const links = el('nav', className);
+  links.setAttribute('aria-label', name);
   linkData.forEach((link, i) => {
     if (i > 0) {
       const sep = el('span', 'separator');
@@ -222,11 +221,7 @@ function renderHeader(profile) {
     links.appendChild(a);
   });
 
-  header.appendChild(links);
-
-  header.appendChild(createThemeToggle());
-
-  return header;
+  return links;
 }
 
 // Sits at the right of the page header.
@@ -339,50 +334,6 @@ function renderProjects(nicholas) {
   });
 
   section.appendChild(list);
-  return section;
-}
-
-// Folder → title. scripts/build_writings.py holds the same titles.
-const COLLECTIONS = {
-  'rl-projects': 'RL Environments & Projects',
-  writings: 'Writings',
-};
-const RECENT_PIECES = 5;
-
-function renderPieces(folder, pieces, limit = RECENT_PIECES) {
-  const section = el('section', 'section reveal');
-  section.appendChild(elText('h2', COLLECTIONS[folder], 'section-title'));
-
-  const list = el('ul', 'writings-list');
-  list.setAttribute('role', 'list'); // Safari drops it with list-style: none
-
-  pieces.slice(0, limit).forEach((piece) => {
-    const li = document.createElement('li');
-
-    const name = el('h3', 'writing-name');
-    const a = elText('a', piece.title);
-    a.href = piece.url;
-    name.appendChild(a);
-    li.appendChild(name);
-
-    const date = elText('time', piece.dateLabel, 'writing-date');
-    date.dateTime = piece.date;
-    li.appendChild(date);
-
-    if (piece.description) {
-      li.appendChild(elText('p', keepHyphens(piece.description), 'writing-description'));
-    }
-
-    list.appendChild(li);
-  });
-
-  section.appendChild(list);
-
-  if (pieces.length > limit) {
-    const all = elText('a', 'See all', 'writings-all');
-    all.href = `/${folder}/`;
-    section.appendChild(all);
-  }
   return section;
 }
 

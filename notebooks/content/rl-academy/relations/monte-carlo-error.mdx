@@ -1,0 +1,50 @@
+---
+# Two concepts joined by an equation. It has no direction. "when" is the condition under which it holds.
+between: [monte-carlo, td-error]
+when: '$V$ does not change during the episode, and $V(S_T) = 0$'
+updated: 2026-12-29
+derivationBy: claude
+---
+
+<Step id="expand">
+
+$$
+G_t - V(S_t) = R_{t+1} + \gamma G_{t+1} - V(S_t)
+$$
+
+[step](return#recursion).
+
+</Step>
+
+<Step id="add">
+
+$$
+\begin{aligned}
+G_t - V(S_t) ={}& R_{t+1} + \gamma V(S_{t+1}) - V(S_t) \\
+&+ \gamma \big( G_{t+1} - V(S_{t+1}) \big)
+\end{aligned}
+$$
+
+Add and subtract $\gamma V(S_{t+1})$.
+
+</Step>
+
+<Step id="recursion">
+
+$$
+G_t - V(S_t) = \delta_t + \gamma \big( G_{t+1} - V(S_{t+1}) \big)
+$$
+
+[step](td-error#td-error).
+
+</Step>
+
+<Step id="sum" by="book" cite="eq. 6.6">
+
+$$
+G_t - V(S_t) = \sum_{k=t}^{T-1} \gamma^{k-t} \delta_k
+$$
+
+Repeat [step](#recursion) until $T$, where $G_T - V(S_T) = 0$.
+
+</Step>

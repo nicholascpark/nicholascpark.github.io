@@ -1,0 +1,81 @@
+---
+# The question I was trying to answer, in my own words. Empty until I have asked one.
+question: ''
+questionBy: me
+created: 2026-12-28
+updated: 2026-12-29
+derivationBy: claude
+# My sentences, exactly as I wrote them: date, text, source, and optionally step (the id of a step below).
+words: []
+# My corrected beliefs: date, was (my wording), now, by (who worded "now"), source.
+beliefs: []
+questions: []
+# Filed conversations: title, date, file (its name in archive/).
+sources: []
+---
+
+<Step id="substitute">
+
+$$
+v_\pi(s) = \mathbb{E}_\pi[\, R_{t+1} + \gamma G_{t+1} \mid S_t = s \,]
+$$
+
+[step](value-functions#value), with [step](return#recursion) substituted.
+
+</Step>
+
+<Step id="split">
+
+$$
+\begin{aligned}
+v_\pi(s) ={}& \mathbb{E}_\pi[\, R_{t+1} \mid S_t = s \,] \\
+&+ \gamma\, \mathbb{E}_\pi[\, G_{t+1} \mid S_t = s \,]
+\end{aligned}
+$$
+
+Linearity of expectation.
+
+</Step>
+
+<Step id="tower">
+
+$$
+\begin{aligned}
+&\mathbb{E}_\pi[\, G_{t+1} \mid S_t = s \,] \\
+&\quad = \mathbb{E}_\pi\big[\, \mathbb{E}_\pi[\, G_{t+1} \mid S_{t+1}, S_t \,] \,\big|\, S_t = s \,\big]
+\end{aligned}
+$$
+
+Law of total expectation.
+
+</Step>
+
+<Step id="markov">
+
+$$
+\mathbb{E}_\pi[\, G_{t+1} \mid S_{t+1}, S_t \,] = \mathbb{E}_\pi[\, G_{t+1} \mid S_{t+1} \,]
+$$
+
+[step](markov-property). $\pi$ uses only the current state.
+
+</Step>
+
+<Step id="next-value">
+
+$$
+\mathbb{E}_\pi[\, G_{t+1} \mid S_{t+1} \,] = v_\pi(S_{t+1})
+$$
+
+[step](value-functions#value), at time $t+1$.
+
+</Step>
+
+<Step id="bellman" by="book" cite="eq. 6.4">
+
+$$
+v_\pi(s) = \mathbb{E}_\pi[\, R_{t+1} + \gamma v_\pi(S_{t+1}) \mid S_t = s \,]
+$$
+
+Substitute [step](#markov) and [step](#next-value) in [step](#tower), then in [step](#split).
+
+</Step>

@@ -1,0 +1,345 @@
+@import 'katex/dist/katex.min.css';
+@import './theme.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: var(--size-body); -webkit-text-size-adjust: 100%; scroll-padding-top: 2rem; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-optical-sizing: auto;
+  line-height: var(--line-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+p, dl, dd, ul, ol, h1, h2, h3, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+::selection { background: var(--point); color: var(--point-ink); }
+button, input, textarea { font: inherit; color: inherit; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--paper); z-index: 5; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Navigation: one quiet line */
+.nav, .label, .search, .editbar, .editor-tools, .add, .button { font-family: var(--font-interface); font-size: var(--size-interface); line-height: 1.5; }
+.nav { max-width: calc(var(--column-width) + var(--margin-gap) + var(--margin-width) + 3rem); margin: 0 auto; padding: 1.4rem 1.5rem; color: var(--quiet); }
+.nav { display: flex; align-items: baseline; gap: 1.5rem; }
+.nav a { text-decoration: none; white-space: nowrap; padding: 0.35rem 0; }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.45em; }
+.nav .tools { margin-left: auto; display: flex; gap: 1.25rem; }
+.button { background: none; border: 0; padding: 0.35rem 0; color: var(--quiet); cursor: pointer; }
+.button:hover, .button[aria-pressed='true'] { color: var(--ink); }
+
+.search { position: relative; }
+.search input { width: 11.5rem; background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 0.25rem 0; }
+.search input::placeholder { color: var(--quiet); opacity: 1; }
+.search input:focus { outline: none; border-bottom-color: var(--accent); }
+.search ul { position: absolute; z-index: 4; top: calc(100% + 0.4rem); left: -1rem; width: min(26rem, calc(100vw - 2rem)); max-height: 70vh; overflow: auto; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 0.6rem 1rem 1rem; }
+.search li { padding: 0.45rem 0; color: var(--ink); font-family: var(--font-reading); font-size: var(--size-small); line-height: 1.45; }
+.search li a { display: block; text-decoration: none; white-space: normal; padding: 0; }
+.search li a:hover, .search li a:focus { text-decoration: underline; text-decoration-color: var(--accent); outline: none; }
+.search li .where { color: var(--quiet); font-family: var(--font-interface); font-size: var(--size-interface); }
+.search li.muted { color: var(--quiet); }
+.search .katex { font-size: 1.05em; }
+
+/* Page */
+main { max-width: calc(var(--column-width) + var(--margin-gap) + var(--margin-width) + 3rem); margin: 0 auto; padding: var(--space-3) 1.5rem var(--space-5); }
+main.map { max-width: var(--map-width); padding-top: 0; padding-bottom: 1.5rem; }
+article { max-width: var(--column-width); }
+h1 { font-size: var(--size-title); font-weight: 400; line-height: 1.16; letter-spacing: -0.018em; text-wrap: balance; }
+h2 { font-size: var(--size-heading); font-weight: 500; line-height: 1.35; }
+section { margin-top: var(--space-4); }
+section > h2 + * { margin-top: 0.7rem; }
+.muted { color: var(--quiet); }
+
+/* The map: a line runs from a result down to what uses it; "=" joins two results by an equation */
+.graph { --unit: max(7.6rem, calc(100cqw / var(--cols))); overflow-x: auto; container-type: inline-size; }
+.graph > svg, .graph > ul { width: calc(var(--unit) * var(--cols)); height: calc(var(--map-row) * var(--rows)); display: block; }
+/* The names shrink with the columns, so they never touch */
+.graph > ul { position: relative; margin-top: calc(var(--map-row) * var(--rows) * -1); font-size: min(1rem, calc(var(--unit) * 0.0953)); }
+.graph li { position: absolute; left: calc(var(--unit) * var(--x)); top: calc(var(--map-row) * var(--y)); transform: translate(-50%, -50%); }
+.graph path { fill: none; stroke: var(--rule); stroke-width: 1.25px; vector-effect: non-scaling-stroke; stroke-dasharray: 2 5; stroke-linecap: round; }
+.graph path.known { stroke: var(--line); stroke-dasharray: none; }
+/* A direct use that a longer path also shows: between concepts without a derivation it appears on pointing */
+.graph path.implied { stroke-width: 0.9px; }
+.graph path.implied:not(.known):not(.on) { visibility: hidden; }
+.graph path.equation { stroke: var(--equation); stroke-width: 1px; stroke-dasharray: none; }
+.graph path.on { stroke: var(--accent); stroke-width: 1.75px; }
+.graph .sign a { display: block; padding: 0 0.35em; background: var(--paper); color: var(--equation-ink); text-decoration: none; font-size: 1.05em; line-height: 1.1; }
+.graph .sign a:hover, .graph .sign a.on { color: var(--ink); }
+.node { text-decoration: none; }
+.node .name { color: var(--ink); font-weight: 500; line-height: 1.3; }
+.node.unwritten .name { color: var(--quiet); font-weight: 400; }
+.node .result { color: var(--ink); }
+.node .asked { color: var(--me); }
+.node:hover .name, .node.on .name { color: var(--ink); }
+.node.last .name { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.graph .node { display: block; background: var(--paper); padding: 0.3em 0.6em; text-align: center; white-space: nowrap; }
+.graph .name { display: block; font-size: 0.95em; }
+.graph .unwritten .name { font-size: 0.833em; white-space: normal; max-width: 11.4em; text-wrap: balance; }
+.graph .result { display: block; font-size: 0.8em; margin-top: 0.1rem; }
+.graph.lit .node:not(.on) .result, .graph.lit .node:not(.on) .name { color: var(--quiet); }
+.list { display: none; }
+
+/* What a concept builds on, and what it leads to */
+.near { margin-top: 0; }
+.near ~ .near { margin-top: var(--space-4); }
+.near li { margin-top: 0.35rem; }
+.near .node { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; font-size: 0.95rem; }
+.near .node:hover .name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.near .result { font-size: 0.85rem; color: var(--quiet); }
+article > header { margin-top: var(--space-3); }
+
+/* Whose words: color, and always a written label */
+.label { color: var(--quiet); }
+.by-me { color: var(--me); }
+.by-claude { color: var(--claude); }
+.by-book { color: var(--book); }
+.by-me > .label, .by-claude > .label, .by-book > .label { color: inherit; }
+.label.by-claude { color: var(--claude); }
+.label.by-me { color: var(--me); }
+.label.by-book, .step.by-book .step-body > .label { color: var(--book); }
+.step.by-me .step-body > .label { color: var(--me); }
+.label .imath, .label .katex { color: inherit; }
+
+/* Formulas */
+.katex { font-size: 1.12em; line-height: 1.35; }
+.imath { white-space: nowrap; }
+.katex-display { margin: 0; }
+.katex-display, .katex-display > .katex { text-align: left; }
+.math, .math-large { overflow-x: auto; overflow-y: hidden; padding: 0.15em 0.2em 0.15em 0; }
+.math-large { font-size: var(--size-formula); }
+.headline { margin-top: 1.3rem; }
+.question { margin-top: 0.6rem; }
+.when { margin-top: 0.5rem; }
+.when .label { margin-right: 0.4rem; }
+[data-sym] { border-radius: 0.12em; }
+[data-sym]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-sym].on { background: var(--point); color: var(--point-ink); box-shadow: 0 0 0 0.06em var(--point); }
+.readout { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0.8rem 1.5rem 1rem; background: var(--paper); border-top: 1px solid var(--rule); font-size: var(--size-small); line-height: 1.55; text-align: center; overflow-x: auto; }
+.readout:empty { display: none; }
+.readout b { font-weight: 600; }
+.ref { color: var(--ink); }
+
+.symbols { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 1.75rem; row-gap: 0.6rem; align-items: baseline; font-size: var(--size-small); }
+.symbols > li { display: contents; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.25rem; row-gap: 0.5rem; }
+.example h2 + .label { margin-top: 0.1rem; }
+.example .math { margin-top: 1.1rem; }
+.given { margin-top: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; font-size: var(--size-small); }
+.fails { margin-top: 1.1rem; }
+.fails .label { margin-right: 0.5rem; }
+.wrong { border-left: 3px solid var(--accent); padding-left: 0.7rem; font-size: var(--size-small); }
+
+/* Derivation, with my words in the margin */
+.derivation { margin-top: 1.9rem; }
+.derivation > .label { margin-left: calc(3.85rem + (100% - 3.85rem) * 0.5413); }
+.derivation > .label + .step { margin-top: 0.3rem; }
+.step { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); margin-top: 1.4rem; scroll-margin-top: 2rem; }
+.step > .n { color: var(--quiet); font-family: var(--font-interface); font-size: var(--size-interface); padding-top: 0.35rem; font-variant-numeric: tabular-nums; }
+.step-body { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); column-gap: 2.25rem; align-items: start; }
+.step-body > * { grid-column: 2; font-size: 0.92rem; line-height: 1.58; }
+.step-body > .math { grid-column: 1; grid-row: 1 / span 6; font-size: 1rem; }
+.step-body > :not(.math) + :not(.math) { margin-top: 0.6rem; }
+.step-body > .label { font-size: var(--size-interface); line-height: 1.5; margin-top: 0.4rem !important; }
+.step-body > .math { color: var(--ink); }
+.step.by-book .step-body > .math { color: var(--book); }
+.step.by-book .step-body > :not(.math):not(.label) { color: var(--claude); }
+.step:target > .n { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+/* One step only: it is the formula of the page */
+/* The formula with its source, then the reason with its voice */
+.single { display: flex; flex-direction: column; }
+.single > .label { margin-left: 0; order: 1; }
+.single .step-body > .label { order: 1; margin: 0 0 0.6rem !important; }
+.single .step-body > :not(.math):not(.label) { order: 2; margin-top: 0; }
+.single .step { grid-template-columns: minmax(0, 1fr); margin-top: 0.4rem; }
+.single .n { display: none; }
+.single .step-body { display: flex; flex-direction: column; }
+.single .step-body > .math { font-size: var(--size-formula); margin-bottom: 0.4rem; }
+.single .margin { grid-column: 1; }
+.margin { grid-column: 2; }
+.margin .words { margin-top: 1rem; }
+
+.words blockquote { margin: 0; font-style: italic; line-height: 1.55; }
+.words blockquote::before { content: '\201C'; }
+.words blockquote::after { content: '\201D'; }
+.words .label { margin-top: 0.3rem; }
+.words + .words { margin-top: var(--space-2); }
+.beliefs > li + li { margin-top: var(--space-2); }
+.beliefs s { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.plain > li + li { margin-top: 0.8rem; }
+.sources .label { max-width: var(--text-width); }
+
+/* Editing on the page */
+.add, .editbar { display: none; }
+.editing .add { display: inline-block; background: none; border: 0; padding: 0.4rem 0; margin-top: 0.7rem; color: var(--quiet); cursor: pointer; text-align: left; }
+.editing .add:hover { color: var(--ink); }
+.editing .add::before { content: '+ '; color: var(--accent); }
+.editing [data-kind] { cursor: text; }
+.editing [data-kind]:not(.open):hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.editing [data-kind]:focus-visible { outline: 2px solid var(--accent); }
+.editing [data-kind]:empty::before { content: attr(data-empty); color: var(--quiet); font-style: normal; font-family: var(--font-interface); font-size: var(--size-interface); }
+.editing [data-sym] { cursor: text; }
+html:not(.editing) .edit-only { display: none !important; }
+.editbar { position: fixed; z-index: 4; right: 0; bottom: 0; left: 0; padding: 0.7rem 1.5rem 0.8rem; background: var(--paper); border-top: 1px solid var(--accent); color: var(--quiet); gap: 1.25rem; justify-content: center; align-items: baseline; }
+.editbar .button { white-space: nowrap; }
+.editing .editbar, .editbar.has-notice { display: flex; }
+.editing body { padding-bottom: 4rem; }
+.editing .readout.floating { bottom: 3.1rem; }
+.editor { display: block; width: 100%; min-width: min(17rem, 78vw); text-align: left; font-style: normal; letter-spacing: 0; cursor: default; }
+.editor textarea { display: block; width: 100%; resize: none; overflow: hidden; background: transparent; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; padding: 0.1em 0 0.25em; line-height: inherit; font-size: inherit; caret-color: var(--accent); color: var(--ink); }
+.editor textarea:focus { outline: none; }
+.editor.math textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.5; }
+.editor .preview { margin-top: 0.6rem; overflow-x: auto; }
+.editor .preview:empty { display: none; }
+.editor .error { margin-top: 0.4rem; font-family: var(--font-interface); font-size: var(--size-interface); line-height: 1.45; color: var(--ink); border-left: 3px solid var(--accent); padding-left: 0.6rem; }
+.editor .error:empty { display: none; }
+.editor-tools { display: flex; flex-wrap: wrap; column-gap: 1.1rem; margin-top: 0.35rem; }
+.editor-tools .button[aria-pressed='true'] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+.editor-tools .whose { color: var(--quiet); padding: 0.35rem 0; }
+.editor.choice { display: inline-flex; width: auto; min-width: 0; }
+.editor.choice .editor-tools { margin: 0; }
+.editor-tools .button:first-child { color: var(--ink); }
+
+.editing .graph li { cursor: grab; touch-action: none; }
+.editing .graph .node { cursor: grab; }
+.editing .edit-only .label { color: var(--quiet); }
+.step-body > .add { font-size: var(--size-interface); order: 3; color: var(--quiet); }
+
+/* The entries of a notebook */
+.entries .add { margin-top: var(--space-2); }
+.entries .list { display: block; margin-top: var(--space-3); }
+.entries .list li + li { margin-top: 1.1rem; }
+.entries .name { color: var(--ink); font-weight: 500; line-height: 1.3; }
+.entries .node:hover .name:not(:has(.editor)) { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.25em; }
+.entries .uses { display: block; margin-top: 0.15rem; font-family: var(--font-interface); font-size: var(--size-interface); color: var(--quiet); }
+.entry header .label { margin-top: 0.6rem; }
+
+/* What stands above the text: subtitle, question, thesis */
+.subtitle { color: var(--quiet); line-height: 1.45; }
+header .subtitle { margin-top: 0.6rem; max-width: var(--text-width); font-size: 1.12rem; }
+.entries .subtitle { display: block; margin-top: 0.1rem; font-size: 0.95rem; }
+.opening { margin-top: var(--space-3); max-width: var(--text-width); }
+.opening section { margin-top: 1.5rem; }
+.opening .edit-only { margin-top: 0.4rem; font-size: 1rem; }
+.opening .label { margin: 0 0 0.3rem; }
+.opening p + p:not(.label) { margin-top: 0.6rem; }
+.opening .question { font-size: 1.25rem; line-height: 1.45; }
+.opening .question .label { font-size: var(--size-interface); }
+.opening + .prose { margin-top: var(--space-4); }
+
+/* An entry: the text, with my notes in the margin */
+.prose { margin-top: var(--space-3); max-width: var(--text-width); overflow-wrap: break-word; }
+.row { position: relative; margin-top: 1.15rem; }
+.row:first-child { margin-top: 0; }
+.row.heading { margin-top: 2.4rem; }
+.row.heading + .row, .row.heading + .insert + .row { margin-top: 0.7rem; }
+.prose h2, .prose h3, .prose h4, .prose h5, .prose h6 { font-size: var(--size-heading); font-weight: 500; line-height: 1.35; }
+.prose h3, .prose h4, .prose h5, .prose h6 { font-size: 1rem; }
+.prose blockquote { margin: 0; padding: 0; }
+.prose blockquote p + p, .prose li + li { margin-top: 0.5rem; }
+.prose .quote blockquote { padding-left: 1.6rem; color: var(--book); }
+.row.thought + .insert + .row.thought { margin-top: 0.55rem; }
+.editor-tools .kinds { display: flex; gap: 1.1rem; margin-left: auto; }
+.prose ul, .prose ol { padding-left: 1.4rem; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li::marker { color: var(--quiet); }
+.prose code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; }
+.prose pre { margin: 0; overflow-x: auto; line-height: 1.5; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 1rem 0; }
+.prose .math { font-size: 1.1rem; }
+.prose .words { color: var(--me); font-style: italic; font-size: 0.95rem; line-height: 1.55; }
+.prose .margin { margin-top: 0.7rem; padding-left: 1.6rem; }
+.prose .margin .words + .words { margin-top: 0.8rem; }
+
+/* Places for something new */
+html.editing { scroll-padding-bottom: 6rem; }
+.insert { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 1.25rem; min-height: 1.5rem; margin: 0.15rem 0 -0.85rem; }
+.insert + .row { margin-top: 1rem; }
+.insert:last-child { margin: 1.4rem 0 0; }
+.insert.open { margin-bottom: 0; }
+.insert .add { margin-top: 0; }
+.plus { flex: 1; min-height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--font-interface); font-size: 1rem; line-height: 1; color: var(--accent); }
+.plus::before { content: '+'; }
+@media (hover: hover) {
+  .plus { opacity: 0.75; }
+  .plus:hover, .plus:focus-visible { opacity: 1; }
+}
+.row.note.new { padding-left: 1.6rem; }
+
+/* Fingers need more room, and a phone zooms in on fields with small text */
+@media (pointer: coarse) {
+  .button, .editing .add { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .editor-tools { margin-top: 0; }
+  .plus, .insert { min-height: 2.4rem; }
+  .insert { margin-bottom: -0.6rem; }
+  .editor textarea, .editor.math textarea, .search input:focus { font-size: max(16px, 1em); }
+}
+
+/* What I am still working out: only I see it */
+.thoughts li, .editor.thought textarea, .prose .thought blockquote, .new.thought textarea { color: var(--me); }
+.node.private .name { color: var(--me); }
+
+/* Wide: my words stand in the margin, beside the step */
+@media (min-width: 1180px) {
+  .step { --beside: calc(var(--margin-gap) + var(--margin-width)); width: calc(100% + var(--beside)); grid-template-columns: 1.6rem minmax(0, 1fr) var(--beside); }
+  .single .step { grid-template-columns: minmax(0, 1fr) var(--beside); }
+  .margin { grid-column: 3; padding-left: var(--margin-gap); }
+  .single .margin { grid-column: 2; }
+  .margin .words { margin-top: 0; font-size: 0.95rem; }
+  .margin .words + .words { margin-top: 1.2rem; }
+  .margin .add { margin-top: 0; }
+}
+
+/* Phone: the same graph as a list, foundations first, each concept with what it uses */
+@media (max-width: 640px) {
+  .graph { display: none; }
+  .list { display: block; }
+  .list li + li { margin-top: 1rem; }
+  .list .name { display: block; }
+  .list .result { display: block; font-size: 0.85rem; overflow-x: auto; overflow-y: hidden; }
+  .list .uses { display: block; font-family: var(--font-interface); font-size: 12px; line-height: 1.5; color: var(--quiet); }
+}
+@media (max-width: 760px) {
+  main { padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 1rem; }
+  .nav { gap: 0.9rem; padding: 1rem 1.25rem; }
+  .nav .tools { gap: 0.9rem; }
+  .insert { column-gap: 0.45rem; }
+  /* A long name takes a line of its own, with the search beside it */
+  .nav.long { flex-wrap: wrap; row-gap: 0; }
+  .nav.long .tools { order: 1; }
+  .nav.long [data-list], .nav.long .search { order: 2; }
+  .search { position: static; flex: 0 1 7rem; min-width: 2.4rem; }
+  .editbar { flex-wrap: wrap; gap: 0 1.25rem; }
+  .search input { width: 100%; }
+  .search ul { left: 0.25rem; right: 0.25rem; top: 3.4rem; width: auto; }
+  .step { grid-template-columns: 1.35rem minmax(0, 1fr); }
+  .derivation > .label { margin-left: 1.35rem; }
+  .single > .label { margin-left: 0; }
+  .pair, .step-body { grid-template-columns: minmax(0, 1fr); }
+  .step-body > *, .step-body > .math { grid-column: 1; grid-row: auto; }
+  .step-body > .math { font-size: 0.95rem; margin-bottom: 0.4rem; }
+}
+/* Wide: my notes stand in the margin, beside the text */
+@media (min-width: 1180px) {
+  .prose .margin { position: absolute; top: 0.1rem; left: calc(100% + var(--margin-gap)); width: var(--margin-width); margin: 0; padding: 0; }
+}
+@media print { .nav, .readout, .editbar { display: none !important; } }
+
+/* Signing in */
+.sign-in { max-width: 26rem; margin-bottom: var(--space-3); font-family: var(--font-interface); font-size: var(--size-interface); line-height: 1.5; color: var(--quiet); }
+.sign-in label { display: block; }
+.sign-in input { display: block; width: 100%; margin: 0.2rem 0 0.6rem; padding: 0.3rem 0; font-size: 16px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; }
+.sign-in input:focus { outline: none; }
+.sign-in input[readonly] { border-color: var(--rule); }
+.sign-in .button { color: var(--ink); margin-right: 1.1rem; }
+.sign-in .error { margin: 0.4rem 0; padding-left: 0.6rem; border-left: 3px solid var(--accent); color: var(--ink); }
+.sign-in .error:empty { display: none; }
+.sign-in p { margin-top: 0.6rem; }

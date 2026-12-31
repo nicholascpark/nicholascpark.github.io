@@ -1,0 +1,72 @@
+/* Colors, fonts and spacing. Change the look of the whole site here. */
+
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/literata/opsz-italic.css';
+@import '@fontsource-variable/inter/wght.css';
+
+:root {
+  /* Fonts */
+  --font-reading: 'Literata Variable', Georgia, serif;
+  --font-interface: 'Inter Variable', system-ui, sans-serif;
+  --size-body: 18px;
+  --size-small: 15px;
+  --size-interface: 13.5px;
+  --size-title: clamp(1.7rem, 1.3rem + 1.6vw, 2.3rem);
+  --size-heading: 1.12rem;
+  --size-formula: clamp(0.95rem, 0.6rem + 1.7vw, 1.7rem);
+  --line-body: 1.6;
+
+  /* Spacing */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.75rem;
+  --space-4: 3rem;
+  --space-5: 5.5rem;
+  --map-width: 88rem;
+  --map-row: 5.2rem;        /* height of one row on the map */
+  --text-width: 33rem;      /* about 68 characters of Literata at 18px */
+  --column-width: 44rem;    /* derivations: formula and reason side by side */
+  --margin-width: 15rem;    /* "My words" beside a step on wide screens */
+  --margin-gap: 3.5rem;
+}
+
+/* Dark, for night. The paper is black with a little wine in it. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #150c10;
+  --ink: #f0e7e0;           /* formulas and headings */
+  --quiet: #9d8e93;         /* navigation, labels, unwritten concepts */
+  --rule: #49323b;
+  --line: #7d5563;          /* lines on the map between results I have */
+  --equation: #5d6a73;      /* links that are equations */
+  --equation-ink: #a9b6be;
+
+  /* Whose words */
+  --me: #e27d90;            /* burgundy, lightened until it reads on black */
+  --claude: #b6c1c9;
+  --book: #d3b57e;
+
+  --accent: #a83e5a;        /* underlines, the current page, the caret */
+  --point: #6b1c34;         /* behind the symbol being pointed at */
+  --point-ink: #fff4ef;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --paper: #fbf6f1;
+  --ink: #26171c;
+  --quiet: #76646a;
+  --rule: #d5c2bd;
+  --line: #b08d92;
+  --equation: #a3b0b8;
+  --equation-ink: #55636d;
+
+  --me: #8c1c3c;
+  --claude: #46545f;
+  --book: #7c5a17;
+
+  --accent: #a83e5a;
+  --point: #7a1d38;
+  --point-ink: #fff6f0;
+}

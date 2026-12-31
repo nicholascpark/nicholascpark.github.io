@@ -1,5 +1,7 @@
-name: Check public repository boundary
+name: Check and publish
 
+# The site is built here and handed to GitHub Pages. Built pages are never committed.
+# Saving on a notebook page commits its text to main, which starts this too.
 on:
   push:
   pull_request:
@@ -7,51 +9,49 @@ on:
 permissions:
   contents: read
 
+# One at a time, in order. Of those waiting, only the newest is kept: it has everything.
+concurrency: site-${{ github.ref }}
+
 jobs:
-  privacy:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: notebooks/package-lock.json
       - name: Check tracked files and public website data
         run: python scripts/check_public_data.py
-      # On main the job below rebuilds them instead.
-      - name: Check that essay pages match their Markdown sources
-        if: github.ref != 'refs/heads/main'
-        run: |
-          pip install -r requirements.txt
-          python scripts/build_writings.py --check
+      - run: npm ci
+        working-directory: notebooks
+      # A formula that does not add up is worth knowing, but it does not hold back a save.
+      - name: Check RL Academy
+        run: npm run --silent check
+        working-directory: notebooks
+        continue-on-error: true
+      - run: npm test
+        working-directory: notebooks
+      - run: node scripts/build.mjs ../_site
+        working-directory: notebooks
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
 
-  # The editor at /edit/ commits only the Markdown, so build its pages here.
-  # This reads nothing but public files.
-  build-writings:
-    needs: privacy
+  publish:
+    needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    concurrency: build-writings
     permissions:
-      contents: write
       pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python scripts/build_writings.py
-      - name: Publish changed pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git add writings rl-projects
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Build pages"
-          git push origin HEAD:main
-          # A push made with this token does not start a Pages build by itself.
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - id: deployment
+        uses: actions/deploy-pages@v5

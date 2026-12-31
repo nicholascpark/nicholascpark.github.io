@@ -4,15 +4,13 @@ Read `README.md` for the current workflow.
 
 ## Public website
 
-- `site/profile.json` is the only public content source, apart from `writings/`,
-  `rl-projects/` and `rl-academy/`.
-- `writings/*.md` are the public essays and `rl-projects/*.md` the RL projects. After changing one, run `python3 scripts/build_writings.py`
-  and commit the built pages with it. Never edit the built pages. Drafts stay in ignored `outputs/`.
-- Essays and project pages are Nicholas's own words: do not write or publish one without being asked.
-- `edit/` is the owner's browser editor. Never store its token, load third-party scripts there,
-  loosen its Content-Security-Policy, or send its private notebooks to this repository.
-  Keep its fields in step with `scripts/build_writings.py`.
-- `rl-academy/` is the built public copy of a private notebook. Never edit it here; see `README.md`.
+- `site/profile.json` is the only public content source, apart from `notebooks/content/`.
+- `notebooks/content/` is written by Nicholas on the live site: fetch before changing anything there.
+  Read `notebooks/README.md` first. Built pages are never committed.
+- Essays, project pages and notes are Nicholas's own words: do not write or publish one without being asked.
+- Nothing unfinished belongs in this repository. It is kept in the private repository `notebooks-private`.
+- On notebook pages: never store the key beyond the tab, load third-party scripts, or loosen the
+  Content-Security-Policy. The homepage shares their storage, so it loads no third-party scripts either.
 - `site/js/`, `site/css/`, and `index.html` render the website.
 - Edit public content deliberately. Do not copy full profile data into public files.
 - Run `python3 scripts/check_public_data.py` before committing.

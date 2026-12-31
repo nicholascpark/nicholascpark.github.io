@@ -1,0 +1,45 @@
+---
+# Two concepts joined by an equation. It has no direction. "when" is the condition under which it holds.
+between: [td-error, advantage]
+when: '$V = v_\pi$'
+updated: 2026-12-29
+derivationBy: claude
+---
+
+<Step id="insert">
+
+$$
+\begin{aligned}
+&\mathbb{E}_\pi[\, \delta_t \mid S_t = s, A_t = a \,] \\
+&\ = \mathbb{E}_\pi[\, R_{t+1} + \gamma v_\pi(S_{t+1}) - v_\pi(S_t) \\
+&\qquad\quad \mid S_t = s, A_t = a \,]
+\end{aligned}
+$$
+
+[step](td-error#td-error), with $V = v_\pi$.
+
+</Step>
+
+<Step id="split">
+
+$$
+\begin{aligned}
+&\mathbb{E}_\pi[\, \delta_t \mid S_t = s, A_t = a \,] \\
+&\ = \mathbb{E}_\pi[\, R_{t+1} + \gamma v_\pi(S_{t+1}) \\
+&\qquad\quad \mid S_t = s, A_t = a \,] - v_\pi(s)
+\end{aligned}
+$$
+
+$v_\pi(S_t) = v_\pi(s)$ is known.
+
+</Step>
+
+<Step id="advantage">
+
+$$
+\mathbb{E}_\pi[\, \delta_t \mid S_t = s, A_t = a \,] = q_\pi(s,a) - v_\pi(s)
+$$
+
+The expectation is $q_\pi(s,a)$ ([step](action-values)).
+
+</Step>

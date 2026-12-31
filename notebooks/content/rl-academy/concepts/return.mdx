@@ -1,0 +1,55 @@
+---
+# The question I was trying to answer, in my own words. Empty until I have asked one.
+question: ''
+questionBy: me
+created: 2026-12-28
+updated: 2026-12-29
+derivationBy: claude
+# My sentences, exactly as I wrote them: date, text, source, and optionally step (the id of a step below).
+words: []
+# My corrected beliefs: date, was (my wording), now, by (who worded "now"), source.
+beliefs: []
+questions: []
+# Filed conversations: title, date, file (its name in archive/).
+sources: []
+---
+
+<Step id="return" by="book" cite="§3.3">
+
+$$
+G_t \doteq R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots
+$$
+
+Definition ($\doteq$). Rewards come from [step](agent-environment).
+
+</Step>
+
+<Step id="sum" by="book" cite="§3.3">
+
+$$
+G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}
+$$
+
+Same sum, index $k$. Finite if rewards are bounded and $\gamma < 1$, or if the episode ends.
+
+</Step>
+
+<Step id="factor">
+
+$$
+G_t = R_{t+1} + \gamma \left( R_{t+2} + \gamma R_{t+3} + \cdots \right)
+$$
+
+Take one $\gamma$ out of every term after the first.
+
+</Step>
+
+<Step id="recursion" by="book" cite="§3.3">
+
+$$
+G_t = R_{t+1} + \gamma G_{t+1}
+$$
+
+The bracket is $G_{t+1}$, by [step](#return).
+
+</Step>

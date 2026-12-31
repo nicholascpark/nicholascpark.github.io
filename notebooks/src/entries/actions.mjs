@@ -2,25 +2,26 @@ import { renderMath } from '../lib/math.mjs';
 import { EditError, unique } from '../lib/yaml.mjs';
 import { renderText, escapeHtml } from './markdown.mjs';
 import { PUBLISHED, checkReady } from './published.mjs';
-import { readValue, saveValue, insertBlock, moveBlock, newEntry, changeList, slugify } from './files.mjs';
+import { readValue, saveValue, insertBlock, moveBlock, newEntry, changeList, slugify, arranged, ownLines } from './files.mjs';
 
 const listOf = (file) => `${file.split('/')[0]}.yaml`;
 const slugOf = (file) => file.split('/')[1].replace(/\.md$/, '');
 
 export const requests = ({ store, read, change, today }) => {
+  const now = (file) => arranged(read(file));
   const dated = (text) => text.replace(/^updated: .*$/m, `updated: ${today()}`);
-  const save = (file, text, page) => { if (text !== read(file)) change({ [file]: dated(text) }, page); };
+  const save = (file, text, page) => { if (text !== now(file)) change({ [file]: dated(text) }, page); };
   return {
-    source: (q) => readValue(read(q.file), q),
-    preview: ({ kind, value }) => ({ html: kind === 'math' ? renderMath(value, { display: true, strict: true }) : kind === 'text' ? escapeHtml(value) : renderText(value) }),
-    save: (q) => { save(q.file, saveValue(read(q.file), q), q.page); return {}; },
-    insert: (q) => { save(q.file, insertBlock(read(q.file), q), q.page); return {}; },
+    source: (q) => readValue(now(q.file), q),
+    preview: ({ kind, value }) => ({ html: kind === 'math' ? renderMath(value, { display: true, strict: true }) : kind === 'text' ? escapeHtml(value) : renderText(ownLines(value)) }),
+    save: (q) => { save(q.file, saveValue(now(q.file), q), q.page); return {}; },
+    insert: (q) => { save(q.file, insertBlock(now(q.file), q), q.page); return {}; },
     move: (q) => {
       if (q.block === undefined) {
         change({ [listOf(q.file)]: changeList(store.get(listOf(q.file)), { move: slugOf(q.file), by: q.by }) }, q.page);
         return { find: `[data-file="${q.file}"][data-path="title"]` };
       }
-      const { source, block } = moveBlock(read(q.file), q);
+      const { source, block } = moveBlock(now(q.file), q);
       save(q.file, source, q.page);
       return { find: `[data-block="${block}"]` };
     },

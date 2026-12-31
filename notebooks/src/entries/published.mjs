@@ -1,12 +1,12 @@
 // An entry as I am writing it, and what others get to read of it once I publish it.
-// The title, the subtitle and the text can be published. The question, the thesis and thoughts never are.
+// The title, the subtitle and the text can be published. Private notes never are.
 import { has, read, splitFile } from '../lib/content.mjs';
 import { openYaml, fail } from '../lib/yaml.mjs';
 import { publicBody } from './markdown.mjs';
 
 /** The published version of a file stands beside it in the editor's store, under this name. */
 export const PUBLISHED = 'published/';
-/** Fields that are always only for me. */
+/** Fields of older entries, now private notes: see arranged() in files.mjs. */
 const OWN = ['question', 'thesis'];
 
 function withoutThoughts(source) {
@@ -31,6 +31,6 @@ export function state(file) {
 
 export function checkReady(source) {
   const text = toPublish(source);
-  if (!splitFile(text).body.trim()) fail('There is no text to publish yet. Thoughts stay with you.');
+  if (!splitFile(text).body.trim()) fail('There is no text to publish yet. Your notes stay private.');
   return text;
 }

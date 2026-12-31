@@ -41,14 +41,12 @@ test('nothing of an entry is public before it is published, and then only what i
   // Thoughts alone cannot be published. Text can, but writing it does not publish it.
   assert.throws(() => actions.publish({ file }), /no text to publish/);
   actions.insert({ file, block: 1, kind: 'md', value: 'Finished words.' });
-  actions.save({ file, path: 'question', kind: 'md', value: 'My own question?' });
-  actions.save({ file, path: 'thesis', kind: 'md', value: 'My own thesis.' });
   await store.sync();
   assert.deepEqual(github.files(OPEN), start);
   actions.publish({ file });
   await store.sync();
   assert.match(published(github)[file], /Finished words/);
-  assert.doesNotMatch(JSON.stringify(published(github)), /half idea|THOUGHT|own (thesis|question)|question:|thesis:/);
+  assert.doesNotMatch(JSON.stringify(published(github)), /half idea|THOUGHT|question|thesis/);
   assert.match(github.files(HIDDEN)[file], /half idea[\s\S]*Finished words/);
   assert.deepEqual(github.messages(OPEN).slice(1), [`Edit ${file.slice(0, -3)}`]);
   assert.equal(github.files(OPEN)['index.html'], 'home');

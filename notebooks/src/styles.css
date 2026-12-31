@@ -221,31 +221,20 @@ html:not(.editing) .edit-only { display: none !important; }
 .entries .uses { display: block; margin-top: 0.15rem; font-family: var(--font-interface); font-size: var(--size-interface); color: var(--quiet); }
 .entry header .label { margin-top: 0.6rem; }
 
-/* What stands above the text: subtitle, question, thesis */
 .subtitle { color: var(--quiet); line-height: 1.45; }
 header .subtitle { margin-top: 0.6rem; max-width: var(--text-width); font-size: 1.12rem; }
 .entries .subtitle { display: block; margin-top: 0.1rem; font-size: 0.95rem; }
-.opening { margin-top: var(--space-3); max-width: var(--text-width); }
-.opening section { margin-top: 1.5rem; }
-.opening .edit-only { margin-top: 0.4rem; font-size: 1rem; }
-.opening .label { margin: 0 0 0.3rem; }
-.opening p + p:not(.label) { margin-top: 0.6rem; }
-.opening .question { font-size: 1.25rem; line-height: 1.45; }
-.opening .question .label { font-size: var(--size-interface); }
-.opening + .prose { margin-top: var(--space-4); }
-
-/* An entry: the text, with my notes in the margin */
+/* An entry: the text, and my private notes beside it */
 .prose { margin-top: var(--space-3); max-width: var(--text-width); overflow-wrap: break-word; }
 .row { position: relative; margin-top: 1.15rem; }
-.row:first-child { margin-top: 0; }
 .row.heading { margin-top: 2.4rem; }
-.row.heading + .row, .row.heading + .insert + .row { margin-top: 0.7rem; }
+.row:first-child { margin-top: 0; }
+.row.heading + .row { margin-top: 0.7rem; }
 .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 { font-size: var(--size-heading); font-weight: 500; line-height: 1.35; }
 .prose h3, .prose h4, .prose h5, .prose h6 { font-size: 1rem; }
 .prose blockquote { margin: 0; padding: 0; }
 .prose blockquote p + p, .prose li + li { margin-top: 0.5rem; }
 .prose .quote blockquote { padding-left: 1.6rem; color: var(--book); }
-.row.thought + .insert + .row.thought { margin-top: 0.55rem; }
 .editor-tools .kinds { display: flex; gap: 1.1rem; margin-left: auto; }
 .prose ul, .prose ol { padding-left: 1.4rem; }
 .prose ul { list-style: disc; }
@@ -255,47 +244,34 @@ header .subtitle { margin-top: 0.6rem; max-width: var(--text-width); font-size: 
 .prose pre { margin: 0; overflow-x: auto; line-height: 1.5; }
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: 1rem 0; }
 .prose .math { font-size: 1.1rem; }
-.prose .words { color: var(--me); font-style: italic; font-size: 0.95rem; line-height: 1.55; }
-.prose .margin { margin-top: 0.7rem; padding-left: 1.6rem; }
-.prose .margin .words + .words { margin-top: 0.8rem; }
 
-/* Places for something new */
 html.editing { scroll-padding-bottom: 6rem; }
-.insert { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 1.25rem; min-height: 1.5rem; margin: 0.15rem 0 -0.85rem; }
-.insert + .row { margin-top: 1rem; }
-.insert:last-child { margin: 1.4rem 0 0; }
-.insert.open { margin-bottom: 0; }
-.insert .add { margin-top: 0; }
-.plus { flex: 1; min-height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--font-interface); font-size: 1rem; line-height: 1; color: var(--accent); }
-.plus::before { content: '+'; }
-@media (hover: hover) {
-  .plus { opacity: 0.75; }
-  .plus:hover, .plus:focus-visible { opacity: 1; }
-}
-.row.note.new { padding-left: 1.6rem; }
+
+/* Where to type */
+.write { margin-top: 1.15rem; color: var(--quiet); cursor: text; }
+.write:not(.open) { border-bottom: 1px solid var(--rule); padding: 0.1em 0 0.25em; }
+.write:not(.open):hover { border-color: var(--accent); }
+.prose > .write:first-child { margin-top: 0; }
+.prose:not(.private) > .write textarea { min-height: 6.5em; }
+.editor textarea::placeholder { color: var(--quiet); opacity: 1; }
 
 /* Fingers need more room, and a phone zooms in on fields with small text */
 @media (pointer: coarse) {
   .button, .editing .add { padding-top: 0.75rem; padding-bottom: 0.75rem; }
   .editor-tools { margin-top: 0; }
-  .plus, .insert { min-height: 2.4rem; }
-  .insert { margin-bottom: -0.6rem; }
   .editor textarea, .editor.math textarea, .search input:focus { font-size: max(16px, 1em); }
 }
 
 /* What I am still working out: only I see it */
-.thoughts li, .editor.thought textarea, .prose .thought blockquote, .new.thought textarea { color: var(--me); }
+.thoughts li, .editor.thought textarea, .new.thought textarea { color: var(--me); }
 .node.private .name { color: var(--me); }
 /* A line down the side: this part is never published */
 .entry .private { color: var(--me); border-left: 2px solid var(--accent); padding-left: 1rem; }
 .entry .private .label { color: var(--me); }
-.entry .always { margin: 0 0 0.3rem; }
 .status { margin-bottom: 1.5rem; }
 .status .standing { color: var(--ink); }
 .standing, [data-act] { margin-right: 1.1rem; }
 [data-act='publish'] { color: var(--ink); text-decoration: underline var(--accent); text-underline-offset: 0.3em; }
-/* In an entry this colour says that others do not see it, so a note in the margin is quiet instead. */
-.entry .margin .by-me { color: var(--quiet); }
 
 /* Wide: my words stand in the margin, beside the step */
 @media (min-width: 1180px) {
@@ -321,7 +297,6 @@ html.editing { scroll-padding-bottom: 6rem; }
   main { padding-left: 1.25rem; padding-right: 1.25rem; padding-top: 1rem; }
   .nav { gap: 0.9rem; padding: 1rem 1.25rem; }
   .nav .tools { gap: 0.9rem; }
-  .insert { column-gap: 0.45rem; }
   /* A long name takes a line of its own, with the search beside it */
   .nav.long { flex-wrap: wrap; row-gap: 0; }
   .nav.long .tools { order: 1; }
@@ -337,9 +312,12 @@ html.editing { scroll-padding-bottom: 6rem; }
   .step-body > *, .step-body > .math { grid-column: 1; grid-row: auto; }
   .step-body > .math { font-size: 0.95rem; margin-bottom: 0.4rem; }
 }
-/* Wide: my notes stand in the margin, beside the text */
-@media (min-width: 1180px) {
-  .prose .margin { position: absolute; top: 0.1rem; left: calc(100% + var(--margin-gap)); width: var(--margin-width); margin: 0; padding: 0; }
+/* Wide: my private notes stand beside the text, and stay there while I write */
+@media (min-width: 1080px) {
+  .entry.mine { display: grid; grid-template-columns: minmax(0, var(--text-width)) minmax(0, 1fr); column-gap: var(--margin-gap); max-width: none; }
+  .entry.mine > * { grid-column: 1; }
+  .entry.mine > header { grid-column: 1 / -1; }
+  .entry.mine > .private { grid-column: 2; grid-row: 3; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
 }
 @media print { .nav, .readout, .editbar { display: none !important; } }
 
